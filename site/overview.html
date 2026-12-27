@@ -10,20 +10,20 @@
   </div>
   <svg class="wall" viewBox="0 0 300 174" role="img" aria-label="Three connected robots climbing a wall">
     <defs>
-      <pattern id="grid" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="1" fill="#c5dad4"/></pattern>
+      <pattern id="grid" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="1" fill="#bfdedb"/></pattern>
       <radialGradient id="shell" cx="30%" cy="28%" r="75%">
-        <stop stop-color="#fff"/><stop offset="1" stop-color="#c1dcd4"/>
+        <stop stop-color="#fff"/><stop offset="1" stop-color="#a6e2de"/>
       </radialGradient>
       <path id="rear" d="M7.3-6 22-18M-4.2 6-12.7 18"/>
       <path id="front" d="M-7.3-6-22-18M4.2 6 12.7 18"/>
-      <g id="unit" stroke="#086659" stroke-width="5.3" stroke-linecap="round" fill="none">
-        <use href="#rear"/><use href="#rear" stroke="#88b9af" stroke-width="2.6"/>
+      <g id="unit" stroke="var(--teal)" stroke-width="5.3" stroke-linecap="round" fill="none">
+        <use href="#rear"/><use href="#rear" stroke="#6ccac4" stroke-width="2.6"/>
         <circle r="10.4" fill="url(#shell)" stroke-width="1.8"/>
-        <use href="#front"/><use href="#front" stroke="#d4ede4" stroke-width="2.6"/>
+        <use href="#front"/><use href="#front" stroke="#c8f4f1" stroke-width="2.6"/>
       </g>
     </defs>
     <rect width="300" height="174" fill="url(#grid)"/>
-    <path d="M0 143h158V92h25v51h117v10H0" fill="#e1ede8"/>
+    <path d="M0 143h158V92h25v51h117v10H0" fill="#e5f1f0"/>
     <path d="M0 143h158V92h25v51h117" fill="none" stroke="#71948b" stroke-width="2"/>
     <g transform="translate(46 113) scale(1.2) rotate(23)">
       <use href="#unit"/><use href="#unit" transform="translate(47.5 -38.6) scale(1 -1)"/>
@@ -42,12 +42,12 @@
   </div>
   <svg viewBox="0 0 310 116" role="img" aria-label="MAT-QCX uses separate actor and critic encoders. The critic encoder supplies the value head and the predictor.">
     <g fill="none" stroke-width="1.6">
-      <path d="M126 17H181m-6-4 6 4-6 4" stroke="#09604f"/>
+      <path d="M126 17H181m-6-4 6 4-6 4" stroke="var(--teal)"/>
       <path d="M126 58H181m-6-4 6 4-6 4" stroke="#8b3e12"/>
       <path d="M151 58V99H181m-6-4 6 4-6 4" stroke="#60458e"/>
     </g>
     <circle cx="151" cy="58" r="2.7" fill="#60458e"/>
-    <g fill="#e5f4ed" stroke="#80b9a7">
+    <g fill="var(--tint)" stroke="#66c4be">
       <rect x="1" y="1" width="125" height="32" rx="6"/>
       <rect x="184" y="1" width="125" height="32" rx="6"/>
     </g>
@@ -57,8 +57,8 @@
     </g>
     <rect x="184" y="83" width="125" height="32" rx="6" fill="#f4edfc" stroke="#bdadd8"/>
     <g font-size="13" font-weight="600" text-anchor="middle">
-      <text x="63" y="22" fill="#09604f">Actor encoder</text>
-      <text x="246" y="22" fill="#09604f">QCX decoder</text>
+      <text x="63" y="22" fill="var(--teal)">Actor encoder</text>
+      <text x="246" y="22" fill="var(--teal)">QCX decoder</text>
       <text x="63" y="63" fill="#8b3e12">Critic encoder</text>
       <text x="246" y="63" fill="#8b3e12">Value head</text>
       <text x="246" y="104" fill="#60458e">Predictor</text>

@@ -111,7 +111,7 @@ function drawActor(){
       svg+=box(6,172,140,51,active?"value":"off","Earlier actions",condition);
       if(active)svg+=arrow(150,198,174,198,"value");
       svg+=box(178,172,132,51,"on",decoder,head);
-      svg+='<path d="M158 144V155H244V165" stroke="#09604f" fill="none" stroke-width="1.7"/><path d="M244 169l-4-6h8Z" fill="#09604f"/>';
+      svg+='<path d="M158 144V155H244V165" stroke="'+tone.on[2]+'" fill="none" stroke-width="1.7"/><path d="M244 169l-4-6h8Z" fill="'+tone.on[2]+'"/>';
       svg+=arrow(244,226,244,244)+box(178,249,132,37,"output",action+" "+name);
     }else{
       svg+=arrow(158,144,158,165)+box(64,169,188,51,"on",decoder,head)+arrow(158,224,158,243)+box(95,248,126,37,"output",action+" "+name);
