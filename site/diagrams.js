@@ -1,7 +1,7 @@
 export const tone = {
-  on:["#dff7f5","#66c4be","#006e6a"], off:["#f5f7f6","#dee4e2","#798783"],
+  on:["#dff7f5","#66c4be","#005e5b"], off:["#f5f7f6","#dee4e2","#798783"],
   obs:["#edf4fa","#aec4d6","#244f74"], value:["#fff0e3","#dbab86","#8b3e12"],
-  history:["#f4edfc","#bdadd8","#60458e"], output:["#10b3aa","#008c85","#142e31"]
+  history:["#f4edfc","#bdadd8","#60458e"], output:["#10b3aa","#008c85","#0e292b"]
 };
 export function label(x,y,t,size=14,color="#314f4e",weight=500) {
   return '<text x="'+x+'" y="'+y+'" dominant-baseline="central" text-anchor="middle" fill="'+color+'" font-size="'+size+'" font-weight="'+weight+'">'+t+'</text>';

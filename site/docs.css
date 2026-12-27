@@ -1,5 +1,5 @@
 :root {
-  --ink:#142e31; --teal:#006e6a; --cyan:#10b3aa; --text:#3d5356; --sub:#54696b;
+  --ink:#142e31; --teal:#006e6a; --teal-dark:#005e5b; --cyan:#10b3aa; --on-cyan:#0e292b; --text:#3d5356; --sub:#54696b;
   --line:#d6e5e4; --tint:#dff7f5; --copper:#a14320; --paper:#fdfefc; --bar:72px;
   --mono:Consolas, "Liberation Mono", monospace;
   color:var(--ink); background:var(--paper); font:16px/1.62 "Segoe UI","Helvetica Neue",Arial,sans-serif;
@@ -48,10 +48,10 @@ kbd,#search button {margin-left:auto; font:13px/1.45 var(--mono); background:var
 nav h2 {font-size:13px; font-weight:680; color:var(--ink); margin:0 12px 6px}
 #sidebar a,#toc a {display:block; padding:6px 12px; font-size:14px; line-height:1.55; color:var(--sub)}
 #sidebar a {border-radius:6px}
-#sidebar a:hover,#toc a:hover {background:#eff9f8; color:var(--teal)}
-#sidebar a[aria-current] {background:var(--tint); color:var(--teal); font-weight:650; box-shadow:inset 3px 0 var(--cyan)}
+#sidebar a[aria-current] {background:var(--tint); color:var(--teal-dark); font-weight:650; box-shadow:inset 3px 0 var(--cyan)}
 #toc a {font-size:13px; border-left:1px solid var(--line); padding-block:5px}
 #toc a[aria-current] {color:var(--teal); border-left:2px solid var(--cyan); padding-left:11px; font-weight:600}
+#sidebar a:not([aria-current]):hover,#toc a:hover {background:#eff9f8; color:var(--teal-dark)}
 main {min-width:0; padding-block:36px}
 .crumb,.version {font-size:14px; color:var(--sub); margin-bottom:13px}
 .crumb span {margin:0 9px; color:#98ada7}
@@ -78,12 +78,13 @@ article p a,article li a {font-weight:550}
 .actions {gap:24px; margin-top:23px; font-size:15px; font-weight:600}
 .actions a {gap:12px}
 .actions span {font-size:18px}
-.actions .primary {background:var(--cyan); color:var(--ink); border-radius:7px; padding:8px 18px}
-.primary:hover {background:#3acac1; color:var(--ink)}
+.actions .primary {background:var(--cyan); color:var(--on-cyan); border-radius:7px; padding:8px 18px}
+.primary:hover {background:#3acac1; color:var(--on-cyan)}
 .methods-preview {display:grid; grid-template-columns:1fr minmax(262px,32%); gap:5%; align-items:center;
-  padding:18px 24px; background:#effafa; border:1px solid #bce7e4; border-radius:10px; text-decoration:none}
+  padding:18px 24px; background:#effafa; color:var(--teal-dark); border:1px solid #bce7e4; border-radius:10px; text-decoration:none}
 .methods-preview h2 {margin:0 0 8px; font-size:22px}
-.methods-preview:hover {border-color:var(--cyan); color:var(--teal)}
+.methods-preview h2:target {color:inherit}
+.methods-preview:hover {border-color:var(--cyan); color:var(--teal-dark)}
 .methods-preview:hover h2 {text-decoration:underline; text-underline-offset:.18em}
 .methods-preview span {display:inline-block; margin-left:4px}
 .methods-preview p {font-size:15px; margin:0; max-width:66ch}
@@ -94,6 +95,7 @@ article p a,article li a {font-weight:550}
 .routes b {display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; font-size:17px; color:var(--teal); font-weight:650}
 .routes span {font-size:19px}
 .routes a:hover {border-color:var(--cyan); background:#f2fbfa}
+.routes a:hover b {color:var(--teal-dark)}
 code {font: .9em/1.5 var(--mono)}
 :not(pre)>code {background:#e7f7f6; padding:.12em .26em; border-radius:4px; color:#095652}
 pre {border-radius:10px; overflow:hidden; background:#122e33; color:#f0f8f6; margin:16px 0;
@@ -133,7 +135,7 @@ footer a:hover,.pager a:hover {text-decoration:underline}
 #matches a,#matches p {display:block; padding:12px 14px; border-radius:6px; overflow-wrap:anywhere}
 #matches small {display:block; font-size:13px; color:var(--sub)}
 #matches mark {color:var(--ink); background:#abeee9; border-radius:2px}
-#matches a:is(:hover,:focus-visible) {background:var(--tint); color:var(--teal)}
+#matches a:is(:hover,:focus-visible) {background:var(--tint); color:var(--teal-dark)}
 @media(max-width:1120px) {
   .grid,.grid.home {grid-template-columns:var(--sidebar) minmax(0,1fr)}
   #toc {display:none}
