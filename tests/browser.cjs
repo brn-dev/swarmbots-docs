@@ -58,6 +58,32 @@ async function check(browser, viewport) {
   assert(!(await firstResult.textContent()).includes("Pythonimport"));
   await firstResult.click();
   await checkLayout("/api/");
+
+  await page.keyboard.press("/");
+  await search.fill("tmasac__slstm");
+  await page.locator('#matches a[href="/methods/?variant=tmasac__slstm"]').click();
+  await checkLayout("/methods/");
+  await page.locator("#actor svg").waitFor();
+  assert.equal(await page.locator("#model").inputValue(), "tmasac__slstm");
+  assert.equal(await page.locator("#toc a[aria-current]").count(), 0);
+  assert.match(await page.locator("#memory").innerText(), /detached actor state/);
+  await page.locator("#family").selectOption("MAT");
+  assert.equal(await page.locator("#model").inputValue(), "mat_ind");
+  assert.match(await page.locator("#desc").innerText(), /in parallel/);
+  await page.locator("#model").selectOption("mat_qcx");
+  await page.reload();
+  await page.locator("#actor svg").waitFor();
+  assert.equal(await page.locator("#model").inputValue(), "mat_qcx");
+  await page.locator(".pick button").first().click();
+  assert.match(await page.locator("#desc").innerText(), /no earlier action/);
+  await page.locator(".pick button").nth(2).click();
+  assert.match(await page.locator("#desc").innerText(), /a₁ and a₂/);
+  await page.locator("#size").selectOption("2.5M NOP0.75M");
+  assert.equal(await page.locator("#full").getAttribute("href"),
+    "https://swarmbots.dev/policy-diagrams/#2.5M%20NOP0.75M/mat_qcx");
+  await page.locator(".related").first().click();
+  assert.equal(await page.locator("#model").inputValue(), "mat_dec");
+  assert.match(await page.locator("#desc").innerText(), /other robots’ local observations are excluded/);
   assert.deepEqual(errors, []);
   await page.close();
 }

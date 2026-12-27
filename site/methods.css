@@ -1,0 +1,43 @@
+.selectors {display:grid; grid-template-columns: minmax(100px,1fr) minmax(120px,1.35fr); gap:16px}
+.selectors label,.detail label {display:block; font-size:13px; font-weight:600; color:var(--text); min-width:0}
+select {width:100%; min-width:0; display:block; font:600 15px "Segoe UI",sans-serif; border-radius:7px; color:var(--ink); margin-top:5px; background:#fff; border:1px solid #b5c9c4; padding:10px 24px 10px 10px; text-overflow:ellipsis; cursor:pointer}
+.presets,.tools,.pick,.detail {display:flex; align-items:center; gap:13px}
+.presets {margin:14px 0 20px; font-size:14px; justify-content:space-between; flex-wrap:wrap}
+.presets code {padding:3px 7px}
+.presets a,.detail a {font-weight:600; text-decoration:none;}
+.presets a:hover {text-decoration:underline}
+#lead {font-size:17px}
+article h2 {margin-top:30px;font-size:23px}
+.frame {margin:0 0 17px; border:1px solid #cfdfda; border-radius:12px; overflow:hidden; background:#fcfdfc}
+.tools {padding:10px 18px; border-bottom:1px solid var(--line); background:white; font-size:14px; font-weight:600; justify-content:space-between}
+.pick {gap:4px}
+.pick button {line-height:1; min-height:32px; width:34px; font-weight:600; border-radius:6px; color:var(--green)}
+.pick button:hover {background:#eef6f4}
+.pick button[aria-pressed=true] {color:white; background:var(--green)}
+.graph {padding:18px 14px; background:radial-gradient(#dbe7e333 .9px,transparent 1.1px) center/14px 14px}
+.graph svg {width:100%; display:block; max-width:790px; margin:auto}
+.graph text {font-family:"Segoe UI",Arial,sans-serif}
+figcaption {line-height:1.55; background:#f2f7f5; color:#264946; font-size:14px; padding:12px 18px; border-top:1px solid #e1ebe8}
+#toc .guide {margin-top:24px}
+dl {display:grid;grid-template-columns:26px 1fr;gap:12px 4px; font-size:13px; line-height:1.38; color:var(--sub); margin-left:12px}
+dd {margin:0}
+dt {color:var(--ink); font:italic 18px Georgia,serif}
+.related {display:grid; grid-template-columns:minmax(125px,29%) 1fr; width:100%; text-align:left; color:var(--text); align-items:baseline; gap:14px; padding:14px 0; border-top:1px solid var(--line);font-size:15px; line-height:1.5}
+.related b {color:var(--green)}
+.related:hover b {text-decoration:underline;text-underline-offset:.2em}
+.note {font-size:14px; margin-top:16px}
+.detail {align-items:end; flex-wrap:wrap}
+.detail label {width:180px}
+.detail a {padding:10px 15px; border-radius:7px; color:white; background:var(--green); font-size:14px}
+.guide-links {display:flex; gap:12px; justify-content:space-between; flex-wrap:wrap; font-size:14px;padding:21px 0; border-top:1px solid var(--line); margin-top:34px}
+@media (max-width:680px) {
+ .selectors {grid-template-columns:1fr; gap:10px}
+ .graph {padding:10px 6px}
+ .tools {padding:9px 10px; gap:6px}
+ .pick {gap:0}
+ .pick button {width:30px}
+ .presets {gap:8px; margin-block:12px}
+ .related {grid-template-columns:1fr; gap:4px}
+ figcaption {padding:12px}
+ #lead {font-size:16px}
+}

@@ -1,0 +1,51 @@
+<h1>{{ title }}</h1>
+<noscript>Interactive diagrams require JavaScript. The <a href="/learning/">learning guide</a> lists the presets and their architectures.</noscript>
+<div id="methods" hidden>
+ <div class="selectors">
+  <label>Method<select id="family"></select></label>
+  <label>Model<select id="model"></select></label>
+ </div>
+ <div class="presets"><code id="key"></code><a id="exact" href="https://swarmbots.dev/policy-diagrams/">Layers and parameters ↗</a></div>
+  <p id="lead" aria-live="polite"></p>
+  <section>
+   <h2 id="execution">Action selection</h2>
+   <figure class="frame">
+    <div class="tools"><span id="choose">Action for robot</span><div class="pick" role="group" aria-labelledby="choose">
+     <button type="button" aria-pressed="false">1</button><button type="button" aria-pressed="false">2</button><button type="button" aria-pressed="true">3</button><button type="button" aria-pressed="false">4</button>
+    </div></div>
+    <div class="graph" id="actor" aria-hidden="true"></div>
+    <figcaption id="desc" aria-live="polite"></figcaption>
+   </figure>
+   <p id="actor-text"></p>
+  </section>
+  <section>
+   <h2 id="training">Critic and training objective</h2>
+   <figure class="frame second">
+    <div class="graph" id="value" aria-hidden="true"></div>
+    <figcaption id="critic-caption"></figcaption>
+   </figure>
+   <p id="objective"></p>
+   <p id="memory"></p>
+  </section>
+  <section>
+   <h2 id="prediction">Next-observation prediction</h2>
+   <p id="nop"></p>
+  </section>
+  <section>
+   <h2 id="comparison">Related models</h2>
+   <div id="related"></div>
+   <p class="note">These comparisons describe the registered SwarmBots implementations. A change in model architecture can also change the allocation of parameters. <a href="/policy-parameters/model-scale/#experimental-comparisons">Comparison limits</a></p>
+  </section>
+  <section>
+   <h2 id="details">Model dimensions</h2>
+   <div class="detail">
+    <label>Model size<select id="size"></select></label>
+    <a class="primary" id="full" href="https://swarmbots.dev/policy-diagrams/">Open architecture diagram ↗</a>
+   </div>
+   <p class="note">The generated diagrams use the observation and action dimensions of WallEasy. The selected size changes the network dimensions. The diagrams above describe information flow.</p>
+  </section>
+</div>
+<div class="guide-links"><a href="/references/#algorithm-origins">Papers and attribution</a>
+  <a href="/learning/">Training guide</a>
+  <a href="/policy-parameters/diagrams/">Diagram notation</a>
+ </div>

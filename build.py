@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parent
 SITE = ROOT / "_site"
 ORIGIN = "https://docs.swarmbots.dev"
 REPO = "https://github.com/brn-dev/swarmbots"
+METHODS = "site/methods.html"
 
 # Keep the publishing list explicit. A local checkout may also contain generated reports.
 GROUPS = {
@@ -38,6 +39,7 @@ GROUPS = {
         "docs/benchmark_protocol.md": "Evaluation protocol",
     },
     "Training and analysis": {
+        METHODS: "Methods and models",
         "docs/learning.md": "Learning baselines",
         "docs/recording.md": "Video recording",
         "docs/log_plotting.md": "Training plots",
@@ -53,6 +55,8 @@ GROUPS = {
 
 
 def route(file: str) -> str:
+    if file == METHODS:
+        return "/methods/"
     if file == "README.md":
         return "/installation/"
     slug = file.removeprefix("docs/").removesuffix("README.md").removesuffix(".md")
@@ -216,16 +220,28 @@ def build(root: Path) -> None:
     for name in ("wall.gif", "find-opening.gif"):
         shutil.copyfile(root / "docs" / "assets" / name, SITE / "assets" / name)
     shutil.copyfile(root / "website" / "swarmbots.svg", SITE / "swarmbots.svg")
-    for name in ("docs.css", "docs.js"):
+    for name in ("docs.css", "docs.js", "methods.css", "methods.js"):
         shutil.copyfile(theme / name, SITE / name)
 
+    models = json.loads((theme / "methods.json").read_text(encoding="utf-8"))
     indexes = {}
     sections = []
     for i, page in enumerate(PAGES):
-        title, body, toc = parse_guide(page["file"], root, revision)
+        if page["file"] == METHODS:
+            title, body = page["label"], ""
+            toc = [
+                ("execution", "Action selection"),
+                ("training", "Critic and objective"),
+                ("prediction", "Prediction"),
+                ("comparison", "Related models"),
+                ("details", "Model dimensions"),
+            ]
+        else:
+            title, body, toc = parse_guide(page["file"], root, revision)
         path = page["url"]
         html = template.render(
             page=page,
+            models=models if page["file"] == METHODS else None,
             pages=PAGES,
             groups=GROUPS,
             title=title,
@@ -244,6 +260,29 @@ def build(root: Path) -> None:
         index = PageIndex()
         index.feed(html)
         indexes[path] = index
+        if page["file"] == METHODS:
+            sections.append(
+                dict(
+                    url=path,
+                    guide=title,
+                    title=title,
+                    text="Action selection, critic and training objective, next-observation prediction and model dimensions.",
+                )
+            )
+            for model in models:
+                sections.append(
+                    dict(
+                        url=path + "?variant=" + model["key"],
+                        guide=title,
+                        title=model["family"] + " · " + model["label"],
+                        text=model["key"]
+                        + " · "
+                        + model["key"].replace("__", " ").replace("_", "-")
+                        + " · "
+                        + model["objective"].upper(),
+                    )
+                )
+            continue
         for section in index.sections:
             suffix = "#" + section["anchor"] if section["anchor"] else ""
             sections.append(

@@ -8,6 +8,11 @@
   <link rel="canonical" href="{{ origin }}{{ page.url }}">
   <link rel="icon" href="/swarmbots.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/docs.css">
+  {% if models %}
+  <link rel="stylesheet" href="/methods.css">
+  <script id="model-data" type="application/json">{{ models | tojson }}</script>
+  <script type="module" src="/methods.js"></script>
+  {% endif %}
   <script defer src="/docs.js"></script>
 </head>
 <body>
@@ -55,14 +60,22 @@
         {% else %}
         <div class="crumb"><a href="/">Docs</a><span>/</span>{{ page.group }}</div>
         {% endif %}
+        {% if models %}
+        {% include "methods.html" %}
+        {% else %}
         {{ body | safe }}
+        {% endif %}
       </article>
       <nav class="pager" aria-label="Adjacent guides">
         {% if previous %}<a href="{{ previous.url }}">← {{ previous.label }}</a>{% endif %}
         {% if following %}<a class="next" href="{{ following.url }}">{{ following.label }} →</a>{% endif %}
       </nav>
       <footer>
+        {% if models %}
+        <a href="{{ repo }}/blob/{{ revision }}/swarmbots/learn/presets/variants.py">Preset registry ↗</a>
+        {% else %}
         <a href="{{ repo }}/blob/{{ revision }}/{{ page.file }}">Source on GitHub ↗</a>
+        {% endif %}
         <span>SwarmBots {{ version }} · <a href="{{ repo }}/commit/{{ revision }}">{{ revision[:8] }}</a></span>
       </footer>
     </main>
@@ -72,6 +85,16 @@
       {% for anchor, name in toc %}
       <a href="#{{ anchor }}">{{ name }}</a>
       {% endfor %}
+      {% if models %}
+      <h2 class="guide">Notation</h2>
+      <dl>
+        <dt>oᵢ</dt><dd>Local observations of robot i</dd>
+        <dt>g</dt><dd>Public task observations, if present</dd>
+        <dt>aᵢ</dt><dd>Action of robot i</dd>
+        <dt>V</dt><dd>Team state value</dd>
+        <dt>Q</dt><dd>Team action value</dd>
+      </dl>
+      {% endif %}
     </nav>
     {% endif %}
   </div>
