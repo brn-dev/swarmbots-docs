@@ -136,7 +136,7 @@ search.addEventListener("keydown", event => {
   }
 });
 document.addEventListener("keydown", e => {
-  if (search.open) return;
+  if (document.querySelector("dialog[open]")) return;
   if (e.key === "Escape" && sidebar.classList.contains("open")) {
     showMenu(false);
     menu.focus();

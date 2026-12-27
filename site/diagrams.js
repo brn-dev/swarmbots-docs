@@ -1,0 +1,193 @@
+export const tone = {
+  on:["#e5f4ed","#80b9a7","#09604f"], off:["#f5f7f6","#dee4e2","#798783"],
+  obs:["#edf4fa","#aec4d6","#244f74"], value:["#fff0e3","#dbab86","#8b3e12"],
+  history:["#f4edfc","#bdadd8","#60458e"], output:["#086659","#086659","#ffffff"]
+};
+export function label(x,y,t,size=14,color="#314f4e",weight=500) {
+  return '<text x="'+x+'" y="'+y+'" dominant-baseline="central" text-anchor="middle" fill="'+color+'" font-size="'+size+'" font-weight="'+weight+'">'+t+'</text>';
+}
+export function box(x,y,w,h,toneName,top,bottom="",size=15) {
+  const [fill,border,ink]=tone[toneName];
+  const offset = bottom ? size-5 : 0;
+  return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="8" fill="'+fill+'" stroke="'+border+'" stroke-width="1.25"/>'+
+    label(x+w/2,y+h/2-offset,top,h<40?16:size,ink,650)+
+    (bottom?label(x+w/2,y+h/2+offset+1,bottom,size-2,ink):"");
+}
+
+// Columns follow the forward pass. In a narrow article each row folds back
+// on itself, keeping the encoder and the predictor on the same side.
+function paths(m) {
+  const onPolicy = m.objective === "ppo";
+  const singleQ = m.objective === "ddpg";
+  const deterministic = singleQ || m.objective === "td3";
+  const local = m.actor === "local";
+  const joint = m.actor === "joint";
+  const policy = {
+    qcx: ["QCX decoder", "Earlier actions"],
+    original: ["MAT decoder", "Shifted actions"],
+  }[m.actor] || ["Action head", joint ? "Per slot" : "Per robot"];
+  const encoder = local ? "Local MLP" : joint ? "Joint MLP" : "Self-attention";
+  const critic = {
+    joint:"Value MLP", attention:"Self-attention", original:"Self-attention",
+    set:"Deep Set", gated:"Gated Deep Set",
+  }[m.critic];
+  const criticInputs = m.shared
+    ? [joint ? "Privileged inputs" : "Global + privileged", "Critic inputs"]
+    : ["Observations", "Public + privileged"];
+  const criticHead = joint ? ["Value head", "Scalar readout"]
+    : m.critic === "original" ? ["Token values", "Mean over robots"]
+    : onPolicy ? ["Value head", "Deep Set pooling"]
+    : [singleQ ? "One Q head" : "Two Q heads", "Deep Set pooling"];
+
+  const rows = [
+    {title:"Actor", color:"on", nodes:[
+      ["obs", "Public inputs", local ? "One robot + global" : "All robots + global"],
+      [m.shared ? "obs" : "on", encoder, m.shared ? "Shared encoder" : m.memory || "Actor encoder"],
+      ["on", ...policy],
+      ["output", "Joint action", deterministic ? "Deterministic" : "Sampled"],
+    ]},
+    {title:"Critic", color:"value", nodes:[
+      ["obs", ...criticInputs],
+      ["value", critic, !onPolicy ? "+ joint action at t" : m.memory || (m.shared ? "Private branch" : "Critic encoder")],
+      ["value", ...criticHead],
+      ["value", onPolicy ? "Team V" : singleQ ? "Team Q" : "Team Q₁, Q₂", onPolicy ? "State value" : "Action value"],
+    ]},
+  ];
+  if (!m.noNop) {
+    rows.push({title:"Next-observation prediction", color:"history", nodes:[
+      ["obs", "Recorded actions", onPolicy ? "t, t + 1, t + 2" : "t + 1, t + 2"],
+      ["history", "Transition model", onPolicy ? "Three steps" : "Steps 2 and 3"],
+      ["history", "Prediction heads", "At each step"],
+      ["history", "Public fields", "Changes + flags"],
+    ]});
+  }
+  return rows;
+}
+
+function caption(m) {
+  if (m.objective !== "ppo") {
+    const prediction = m.noNop ? "Next-observation prediction is disabled." : "The first prediction uses projected critic features directly.";
+    return "The critic trains on recorded joint actions. During the actor update, the current policy supplies the action instead (dashed arrow). "+prediction;
+  }
+  if (m.noNop) return "Next-observation prediction is disabled for this preset.";
+  if (m.shared) return "The public encoder supplies features to the actor, the critic and the predictor. Only the critic receives privileged inputs.";
+  return "The predictor uses critic features before the value head. The actor has a separate encoder and uses only public observations.";
+}
+
+function route(points, color, dashed=false) {
+  const [x,y] = points.at(-1);
+  const [u,v] = points.at(-2);
+  const rotation = Math.atan2(y-v, x-u) * 180 / Math.PI;
+  const ink = tone[color][2];
+  return `<path d="M${points.join(" L")}" fill="none" stroke="${ink}" stroke-width="1.8"
+    stroke-linejoin="round"${dashed ? ' stroke-dasharray="6 4"' : ""}/>
+    <path d="M0 0l-8-4v8Z" fill="${ink}" transform="translate(${x} ${y}) rotate(${rotation})"/>`;
+}
+
+export function architecture(m, {compact=false, download=false}={}) {
+  const rows = paths(m);
+  const name = m.family+" · "+m.label;
+  const note = caption(m);
+  const offPolicy = m.objective !== "ppo";
+  const width = compact ? 392 : 864;
+  const centers = compact ? [91,281,281,91] : [112,331,555,771];
+  const widths = compact ? [166,166,166,166] : [176,184,188,148];
+  const levels = compact ? [70,308,574] : [77,236,429];
+  const half = compact ? 30 : 34;
+  const fold = compact ? 86 : 0;
+  const height = levels[rows.length-1] + fold + half + 16;
+  const encoderX = centers[1];
+  const actorBottom = levels[0] + half;
+  const criticTop = levels[1] - half;
+  const body = [];
+  const connect = (points, color, dashed) => body.push(route(points, color, dashed));
+  const tag = (x,y,text,color) => body.push(label(x,y,text,compact ? 13 : 15,tone[color][2],600));
+
+  for (const [i,row] of rows.entries()) {
+    const top = levels[i];
+    const y = top - half - 22;
+    const left = compact ? 9 : 25;
+    const ink = tone[row.color][2];
+    body.push(`<rect x="${left}" y="${y-7}" width="4" height="14" rx="2" fill="${ink}"/>
+      <text x="${left+12}" y="${y}" dominant-baseline="central" fill="${ink}" font-size="14"
+      font-weight="700" letter-spacing="${compact ? 0.4 : 1.25}">${row.title.toUpperCase()}</text>`);
+    for (const [j, [color, title, detail]] of row.nodes.entries()) {
+      const cy = top + (j > 1 ? fold : 0);
+      const cx = centers[j];
+      const w = widths[j];
+      body.push(box(cx-w/2, cy-half, w, 2*half, color, title, detail, compact ? 15 : 17));
+      if (j === 3) continue;
+      if (compact && j === 1) {
+        connect([[cx,cy+half],[cx,cy+fold-half-2]], row.color);
+      } else {
+        const dir = compact && j === 2 ? -1 : 1;
+        connect([[cx+dir*w/2,cy],[centers[j+1]-dir*(widths[j+1]/2+2),cy]],row.color);
+      }
+    }
+  }
+
+  if (m.shared) {
+    if (compact) {
+      connect([[364,levels[0]],[382,levels[0]],[382,levels[1]],[366,levels[1]]],"obs");
+    } else {
+      connect([[encoderX,actorBottom],[encoderX,criticTop-2]],"obs");
+    }
+  } else if (offPolicy) {
+    // At the actor update the policy action replaces the replay action.
+    const actionX = centers[3];
+    const toX = compact ? encoderX-59 : encoderX+40;
+    const bend = compact ? 216 : 150;
+    connect([[actionX,actorBottom+fold],[actionX,bend],[toX,bend],[toX,criticTop-2]],"value",true);
+    tag((actionX+toX)/2,bend-14,"Actor update only","value");
+    if (m.memory) {
+      if (compact) {
+        connect([[364,levels[0]],[382,levels[0]],[382,levels[1]-14],[366,levels[1]-14]],"on");
+        tag(303,239,"Project detached","on");
+        tag(303,260,"actor state","on");
+      } else {
+        connect([[encoderX-32,actorBottom],[encoderX-32,criticTop-2]],"on");
+        tag(183,150,"Project detached actor state","on");
+      }
+    }
+  }
+
+  if (!m.noNop) {
+    const projectionY = compact ? 479 : 310;
+    const projectionHalf = 16;
+    const nextTop = levels[2]-half;
+    if (compact) {
+      const source = m.shared ? [[382,levels[1]]] : [[364,levels[1]+14],[382,levels[1]+14]];
+      if (m.shared) body.push(`<circle cx="382" cy="${levels[1]}" r="3.5" fill="${tone.obs[2]}"/>`);
+      connect([...source,[382,projectionY],[encoderX+82,projectionY]],"history");
+    } else if (m.shared) {
+      const fork = actorBottom+31;
+      body.push(`<circle cx="${encoderX}" cy="${fork}" r="3.5" fill="${tone.obs[2]}"/>`);
+      connect([[encoderX,fork],[9,fork],[9,projectionY],[encoderX-82,projectionY]],"history");
+    } else {
+      connect([[encoderX,levels[1]+half],[encoderX,projectionY-projectionHalf-2]],"history");
+    }
+    body.push(`<rect x="${encoderX-80}" y="${projectionY-projectionHalf}" width="160" height="32"
+      rx="16" stroke="${tone.history[1]}" fill="${tone.history[0]}"/>`);
+    tag(encoderX,projectionY,"Feature projection","history");
+    connect([[encoderX,projectionY+projectionHalf],[encoderX,nextTop-2]],"history");
+    if (offPolicy) {
+      const split = projectionY + 36;
+      const branch = compact
+        ? [[382,split],[382,levels[2]+fold],[366,levels[2]+fold]]
+        : [[centers[2],split],[centers[2],nextTop-2]];
+      body.push(`<circle cx="${encoderX}" cy="${split}" r="3.5" fill="${tone.history[2]}"/>`);
+      connect([[encoderX,split],...branch],"history");
+      tag(compact ? 341 : 451,split-12,"Step 1","history");
+    }
+  }
+
+  const titleHeight = download ? 50 : 0;
+  const description = rows.map(r => r.title + ". " + r.nodes.map(([,a,b]) => a+", "+b).join(". ")).join(". ");
+  const svg = `<svg viewBox="0 0 ${width} ${height+titleHeight}" xmlns="http://www.w3.org/2000/svg"
+     role="img" font-family="Segoe UI, Arial, sans-serif" ${download ? `width="${width}" height="${height+titleHeight}"` : ""}>
+    <title>${name} · Full architecture</title><desc>${description}. ${note}</desc>
+    ${download ? `<rect width="100%" height="100%" fill="#fff"/><text x="24" y="34" fill="#142e31" font-size="23" font-weight="700">${name}</text>` : ""}
+    <g transform="translate(0 ${titleHeight})">${body.join("")}</g>
+  </svg>`;
+  return {svg, name, note, width, height};
+}

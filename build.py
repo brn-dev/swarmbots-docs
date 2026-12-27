@@ -220,7 +220,7 @@ def build(root: Path) -> None:
     for name in ("wall.gif", "find-opening.gif"):
         shutil.copyfile(root / "docs" / "assets" / name, SITE / "assets" / name)
     shutil.copyfile(root / "website" / "swarmbots.svg", SITE / "swarmbots.svg")
-    for name in ("docs.css", "docs.js", "methods.css", "methods.js"):
+    for name in ("docs.css", "docs.js", "methods.css", "methods.js", "diagrams.js"):
         shutil.copyfile(theme / name, SITE / name)
 
     models = json.loads((theme / "methods.json").read_text(encoding="utf-8"))
@@ -230,6 +230,7 @@ def build(root: Path) -> None:
         if page["file"] == METHODS:
             title, body = page["label"], ""
             toc = [
+                ("architecture", "Full architecture"),
                 ("execution", "Action selection"),
                 ("training", "Critic and objective"),
                 ("prediction", "Prediction"),
@@ -266,7 +267,7 @@ def build(root: Path) -> None:
                     url=path,
                     guide=title,
                     title=title,
-                    text="Action selection, critic and training objective, next-observation prediction and model dimensions.",
+                    text="Full architecture diagram, action selection, critic and training objective, next-observation prediction and model dimensions.",
                 )
             )
             for model in models:

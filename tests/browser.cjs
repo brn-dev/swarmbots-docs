@@ -67,9 +67,36 @@ async function check(browser, viewport) {
   assert.equal(await page.locator("#model").inputValue(), "tmasac__slstm");
   assert.equal(await page.locator("#toc a[aria-current]").count(), 0);
   assert.match(await page.locator("#memory").innerText(), /detached actor state/);
+  const diagram = page.locator("#architecture-graph svg");
+  assert.match(await diagram.textContent(), /Steps 2 and 3/);
+  assert.match(await diagram.textContent(), /Project detached/);
+  assert.equal(await page.locator('#toc a[href="#architecture"]').count(), 1);
+  await page.locator("#expand").click();
+  const viewer = page.locator("#architecture-view[open]");
+  assert.equal(await viewer.locator("svg title").textContent(), await diagram.locator("title").textContent());
+  await page.keyboard.press("/");
+  assert.equal(await page.locator("#search[open]").count(), 0);
+  const download = page.waitForEvent("download");
+  await viewer.locator(".save-diagram").click();
+  const file = await download;
+  assert.equal(file.suggestedFilename(), "tmasac__slstm-architecture.svg");
+  assert.equal(await file.failure(), null);
+  await page.keyboard.press("Escape");
+  await viewer.waitFor({state:"hidden"});
   await page.locator("#family").selectOption("MAT");
   assert.equal(await page.locator("#model").inputValue(), "mat_ind");
   assert.match(await page.locator("#desc").innerText(), /in parallel/);
+  assert.match(await diagram.textContent(), /Three steps/);
+  assert.match(await page.locator("#architecture-caption").innerText(), /critic features/);
+  await page.locator("#model").selectOption("mat_qcx__shared");
+  assert.match(await diagram.textContent(), /Shared encoder/);
+  assert.match(await diagram.textContent(), /QCX decoder/);
+  assert.match(await page.locator("#architecture-caption").innerText(), /public encoder/);
+  await page.locator("#model").selectOption("mat_qcx__no_nop");
+  assert.doesNotMatch(await diagram.textContent(), /Transition model|Prediction heads/);
+  await page.locator("#expand").click();
+  assert.doesNotMatch(await viewer.locator("svg").textContent(), /Transition model|Prediction heads/);
+  await page.locator("#close-architecture").click();
   await page.locator("#model").selectOption("mat_qcx");
   await page.reload();
   await page.locator("#actor svg").waitFor();
@@ -93,7 +120,7 @@ async function check(browser, viewport) {
   try {
     await check(browser, {width:1440, height:900});
     await check(browser, {width:375, height:812});
-    console.log("Documentation navigation, layout, code copying and search passed.");
+    console.log("Navigation, layout, code copying, search and architecture diagrams passed.");
   } finally {
     await browser.close();
   }

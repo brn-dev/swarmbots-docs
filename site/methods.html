@@ -8,6 +8,30 @@
  <div class="presets"><code id="key"></code><a id="exact" href="https://swarmbots.dev/policy-diagrams/">Layers and parameters ↗</a></div>
   <p id="lead" aria-live="polite"></p>
   <section>
+   <h2 id="architecture">Full architecture</h2>
+   <figure class="frame">
+    <div class="tools architecture-tools">
+     <span id="architecture-name"></span>
+     <div class="diagram-actions">
+      <button type="button" class="save-diagram">Download SVG</button>
+      <button type="button" id="expand" aria-haspopup="dialog">Full size <span aria-hidden="true">⤢</span></button>
+     </div>
+    </div>
+    <div class="graph" id="architecture-graph"></div>
+    <figcaption id="architecture-caption"></figcaption>
+   </figure>
+   <dialog id="architecture-view" aria-labelledby="expanded-name">
+    <div class="tools architecture-tools">
+     <span id="expanded-name"></span>
+     <div class="diagram-actions">
+      <button type="button" class="save-diagram">Download SVG</button>
+      <button type="button" id="close-architecture" autofocus>Close <span aria-hidden="true">×</span></button>
+     </div>
+    </div>
+    <div class="graph" id="expanded-graph" tabindex="0" role="region" aria-label="Full-size architecture diagram"></div>
+   </dialog>
+  </section>
+  <section>
    <h2 id="execution">Action selection</h2>
    <figure class="frame">
     <div class="tools"><span id="choose">Action for robot</span><div class="pick" role="group" aria-labelledby="choose">
@@ -28,7 +52,7 @@
    <p id="memory"></p>
   </section>
   <section>
-   <h2 id="prediction">Next-observation prediction</h2>
+   <h2 id="prediction">Next-observation prediction (NOP)</h2>
    <p id="nop"></p>
   </section>
   <section>
@@ -40,9 +64,9 @@
    <h2 id="details">Model dimensions</h2>
    <div class="detail">
     <label>Model size<select id="size"></select></label>
-    <a class="primary" id="full" href="https://swarmbots.dev/policy-diagrams/">Open architecture diagram ↗</a>
+    <a class="primary" id="full" href="https://swarmbots.dev/policy-diagrams/">Layers and parameters ↗</a>
    </div>
-   <p class="note">The generated diagrams use the observation and action dimensions of WallEasy. The selected size changes the network dimensions. The diagrams above describe information flow.</p>
+   <p class="note">The diagrams above show information flow through the online networks at the default settings. The layer diagrams use the selected model size and the observation and action dimensions of WallEasy.</p>
   </section>
 </div>
 <div class="guide-links"><a href="/references/#algorithm-origins">Papers and attribution</a>

@@ -1,3 +1,5 @@
+import {tone, label, box, architecture} from "./diagrams.js";
+
 const $ = id => document.getElementById(id);
 const models = JSON.parse($("model-data").textContent);
 const intro = {
@@ -67,23 +69,9 @@ function comparisons(m) {
   }));
 }
 
-const tone = {
-  on:["#e5f4ed","#80b9a7","#09604f"], off:["#f5f7f6","#dee4e2","#798783"],
-  obs:["#edf4fa","#aec4d6","#244f74"], value:["#fff0e3","#dbab86","#8b3e12"],
-  history:["#f4edfc","#bdadd8","#60458e"], output:["#086659","#086659","#ffffff"]
-};
 const sub = ["₀","₁","₂","₃","₄"];
 let focus=3;
 let m;
-function label(x,y,t,size=14,color="#314f4e",weight=500) {
-  return '<text x="'+x+'" y="'+y+'" dominant-baseline="central" text-anchor="middle" fill="'+color+'" font-size="'+size+'" font-weight="'+weight+'">'+t+'</text>';
-}
-function box(x,y,w,h,toneName,top,bottom="") {
-  const [fill,border,ink]=tone[toneName];
-  return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="8" fill="'+fill+'" stroke="'+border+'" stroke-width="1.25"/>'+
-    label(x+w/2,y+h/2-(bottom?10:0),top,h<40?16:15,ink,650)+
-    (bottom?label(x+w/2,y+h/2+11,bottom,13,ink):"");
-}
 function arrow(x,y,x2,y2,kind="on"){
   const color=tone[kind][2];
   const d=x2>x?"l-6-4v8Z":"l-4-6h8Z";
@@ -160,7 +148,37 @@ function drawValue(){
     graph("value",316,y+164,svg);
   }
 }
-function draw() {drawActor(); drawValue();}
+function drawArchitecture() {
+  const graph = $("architecture-graph");
+  const compact = graph.clientWidth < 630;
+  const {svg, name, note} = architecture(m, {compact});
+  graph.classList.toggle("compact", compact);
+  $("architecture-name").textContent = name;
+  graph.innerHTML = svg;
+  $("architecture-caption").textContent = note;
+}
+$("expand").onclick = () => {
+  const {svg, name, width, height} = architecture(m);
+  $("expanded-name").textContent = name;
+  const graph = $("expanded-graph");
+  graph.innerHTML = svg;
+  graph.style.setProperty("--fit-width", `calc((94dvh - 106px) * ${width/height})`);
+  $("architecture-view").showModal();
+  graph.scrollTo(0,0);
+};
+$("close-architecture").onclick = () => $("architecture-view").close();
+for (const button of document.querySelectorAll(".save-diagram")) {
+  button.onclick = () => {
+    const {svg} = architecture(m, {download:true});
+    const url = URL.createObjectURL(new Blob([svg], {type:"image/svg+xml;charset=utf-8"}));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = m.key+"-architecture.svg";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  };
+}
+function draw() {drawArchitecture(); drawActor(); drawValue();}
 function updateLink(){
   const link="https://swarmbots.dev/policy-diagrams/#"+encodeURIComponent($("size").value)+"/"+m.key;
   $("full").href=link;
@@ -192,7 +210,17 @@ function selectModel(key, syncUrl=true){
   if (causal) $("objective").textContent+=" A robot’s likelihood in an autoregressive decoder is conditional on the earlier recorded actions.";
   $("memory").hidden=!m.memory;
   $("memory").textContent=on?"The actor and critic maintain separate histories across control steps. The actor can run without the privileged critic.":(m.memory==="sLSTM"?"The actor uses headwise sLSTM memory.":"The actor uses dense LSTM memory.")+" The critic receives a projection of the detached actor state. The critic loss can train the projection without propagating through the actor’s memory. This comparison therefore also changes the critic’s inputs.";
-  $("nop").textContent=m.noNop?"This control disables next-observation prediction (NOP). The actor and critic retain their main architecture.":(m.shared?"The predictor receives the shared public features. Policy, value and prediction losses all update the public encoder.":on?"The predictor receives critic features. Its loss can shape the critic’s representation. The actor encoder is separate.":"The predictor branches from the action-conditioned critic features before the Q readout. Its loss trains the critic representation.")+" Given these features and a recorded action sequence, the predictor estimates changes in public observations and the next values of binary flags. Future observations provide the training targets. Prediction is unnecessary for action selection.";
+  if (m.noNop) {
+    $("nop").textContent="This preset disables next-observation prediction (NOP). The actor and critic retain their main architecture.";
+  } else {
+    const source = m.shared
+      ? "Policy, value and prediction losses all update the shared public encoder."
+      : "The prediction loss updates the critic encoder. The actor encoder is separate.";
+    const steps = on
+      ? "The transition model starts from the projected features and processes one recorded joint action per step."
+      : "The critic features already include the recorded action at time t. Their projection provides the first prediction at t + 1. The transition model then uses the actions at t + 1 and t + 2 to predict the following two steps.";
+    $("nop").textContent = source+" By default, the predictor estimates changes in public observations and the values of binary flags over three steps. "+steps+" Future observations serve as training targets. Action selection does not require the predictor.";
+  }
   comparisons(m);
   updateLink();
   draw();
