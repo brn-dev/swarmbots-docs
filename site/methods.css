@@ -13,7 +13,7 @@ article h2 {margin-top:30px;font-size:23px}
 .pick {gap:4px}
 .pick button {line-height:1; min-height:32px; width:34px; font-weight:600; border-radius:6px; color:var(--teal)}
 .pick button:hover {background:#e9f8f7; color:var(--teal-dark)}
-.pick button[aria-pressed=true] {color:var(--on-cyan); background:var(--cyan)}
+.pick button[aria-pressed=true] {color:var(--on-cyan); background:var(--cyan-fill)}
 .graph {padding:18px 14px; background:radial-gradient(#dbe7e333 .9px,transparent 1.1px) center/14px 14px}
 .graph svg {width:100%; display:block; max-width:790px; margin:auto}
 .graph text {font-family:"Segoe UI",Arial,sans-serif}
@@ -47,7 +47,7 @@ dt {color:var(--ink); font:italic 18px Georgia,serif}
 .note {font-size:14px; margin-top:16px}
 .detail {align-items:end; flex-wrap:wrap}
 .detail label {width:180px}
-.detail a {padding:10px 15px; border-radius:7px; color:var(--on-cyan); background:var(--cyan); font-size:14px}
+.detail a {padding:10px 15px; border-radius:7px; color:var(--on-cyan); background:var(--cyan-fill); font-size:14px}
 .guide-links {display:flex; gap:12px; justify-content:space-between; flex-wrap:wrap; font-size:14px;padding:21px 0; border-top:1px solid var(--line); margin-top:34px}
 @media (max-width:680px) {
  .selectors {grid-template-columns:1fr; gap:10px}

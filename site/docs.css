@@ -1,5 +1,5 @@
 :root {
-  --ink:#142e31; --teal:#006e6a; --teal-dark:#005e5b; --cyan:#10b3aa; --on-cyan:#0e292b; --text:#3d5356; --sub:#54696b;
+  --ink:#142e31; --teal:#006e6a; --teal-dark:#005e5b; --cyan:#10b3aa; --cyan-fill:#00827c; --on-cyan:#fff; --text:#3d5356; --sub:#54696b;
   --line:#d6e5e4; --tint:#dff7f5; --copper:#a14320; --paper:#fdfefc; --bar:72px;
   --mono:Consolas, "Liberation Mono", monospace;
   color:var(--ink); background:var(--paper); font:16px/1.62 "Segoe UI","Helvetica Neue",Arial,sans-serif;
@@ -78,8 +78,8 @@ article p a,article li a {font-weight:550}
 .actions {gap:24px; margin-top:23px; font-size:15px; font-weight:600}
 .actions a {gap:12px}
 .actions span {font-size:18px}
-.actions .primary {background:var(--cyan); color:var(--on-cyan); border-radius:7px; padding:8px 18px}
-.primary:hover {background:#3acac1; color:var(--on-cyan)}
+.actions .primary {background:var(--cyan-fill); color:var(--on-cyan); border-radius:7px; padding:8px 18px}
+.primary:hover {background:var(--teal); color:var(--on-cyan)}
 .methods-preview {display:grid; grid-template-columns:1fr minmax(262px,32%); gap:5%; align-items:center;
   padding:18px 24px; background:#effafa; color:var(--teal-dark); border:1px solid #bce7e4; border-radius:10px; text-decoration:none}
 .methods-preview h2 {margin:0 0 8px; font-size:22px}
