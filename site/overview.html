@@ -1,0 +1,52 @@
+<div class="intro">
+  <div>
+    <div class="version"><a href="{{ repo }}/tree/{{ revision }}">Main branch</a> · SwarmBots {{ version }}</div>
+    <h1 id="swarmbots-documentation">SwarmBots documentation</h1>
+    <p>SwarmBots is a GPU-accelerated continuous control benchmark for multi-agent reinforcement learning. Each agent controls the movement and physical connections of one simulated modular robot.</p>
+    <div class="actions">
+      <a class="primary" href="/installation/">Installation <span>→</span></a>
+      <a href="/api/">Python API <span>→</span></a>
+    </div>
+  </div>
+  <svg class="wall" viewBox="0 0 300 174" role="img" aria-label="Three connected robots climbing a wall">
+    <defs>
+      <pattern id="grid" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="1" fill="#c5dad4"/></pattern>
+      <radialGradient id="shell" cx="30%" cy="28%" r="75%">
+        <stop stop-color="#fff"/><stop offset="1" stop-color="#c1dcd4"/>
+      </radialGradient>
+      <path id="rear" d="M7.3-6 22-18M-4.2 6-12.7 18"/>
+      <path id="front" d="M-7.3-6-22-18M4.2 6 12.7 18"/>
+      <g id="unit" stroke="#086659" stroke-width="5.3" stroke-linecap="round" fill="none">
+        <use href="#rear"/><use href="#rear" stroke="#88b9af" stroke-width="2.6"/>
+        <circle r="10.4" fill="url(#shell)" stroke-width="1.8"/>
+        <use href="#front"/><use href="#front" stroke="#d4ede4" stroke-width="2.6"/>
+      </g>
+    </defs>
+    <rect width="300" height="174" fill="url(#grid)"/>
+    <path d="M0 143h158V92h25v51h117v10H0" fill="#e1ede8"/>
+    <path d="M0 143h158V92h25v51h117" fill="none" stroke="#71948b" stroke-width="2"/>
+    <g transform="translate(46 113) scale(1.2) rotate(23)">
+      <use href="#unit"/><use href="#unit" transform="translate(47.5 -38.6) scale(1 -1)"/>
+      <use href="#unit" x="75.5" y="-77.6"/>
+    </g>
+    <g fill="none" stroke="#ac4822" stroke-width="2.3" stroke-linecap="round">
+      <path d="M189 30Q238 25 257 98" stroke-dasharray="4 6"/>
+      <path d="m248 92 10 8 5-12"/>
+    </g>
+  </svg>
+</div>
+<section class="start">
+  <h2 id="using-the-benchmark">First simulation</h2>
+  <p>With Python 3.11 or newer and <a href="https://docs.astral.sh/uv/">uv</a>, run two WallEasy environments on the CPU.</p>
+  <pre tabindex="0"><span class="code-head"><span>Terminal</span><button type="button" class="copy" aria-live="polite" hidden>Copy</button></span><code>git clone https://github.com/brn-dev/swarmbots.git
+cd swarmbots
+uv sync --locked
+uv run --locked swarmbots smoke SwarmBots-WallEasy-v0 --device cpu --num-envs 2</code></pre>
+  <p>The command prints a JSON summary. For training or larger batches, see <a href="/gpu-setup/">GPU setup</a>.</p>
+</section>
+<div class="routes">
+  <a href="/scenarios/"><b>Choose a task <span>→</span></b>Observations, rewards and success criteria</a>
+  <a href="/api/#integrate-a-custom-learner"><b>Integrate a learner <span>→</span></b>Batched environments and policy inputs</a>
+  <a href="/examples/#train-evaluate-and-record-a-preset"><b>Train a baseline <span>→</span></b>Training scripts, checkpoints and videos</a>
+  <a href="/benchmark-protocol/"><b>Evaluate a policy <span>→</span></b>Evaluation seeds, metrics and reports</a>
+</div>

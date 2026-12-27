@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }}{% if page.url != '/' %} · SwarmBots documentation{% endif %}</title>
+  <meta name="description" content="{{ title }} for the SwarmBots multi-agent continuous control benchmark.">
+  <link rel="canonical" href="{{ origin }}{{ page.url }}">
+  <link rel="icon" href="/swarmbots.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/docs.css">
+  <script defer src="/docs.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header>
+    <div class="bar layout">
+      <div class="identity">
+        <a class="brand" href="https://swarmbots.dev/"><img src="/swarmbots.svg" width="36" height="36" alt="">SwarmBots</a>
+        <a class="docs" href="/">Docs</a>
+      </div>
+      <button id="open-search" aria-label="Search documentation" aria-keyshortcuts="/" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+        <span>Search documentation</span><kbd>/</kbd>
+      </button>
+      <nav class="external" aria-label="Project">
+        <a href="https://swarmbots.dev/">Benchmark ↗</a>
+        <a href="https://results.swarmbots.dev/">Results ↗</a>
+        <a href="{{ repo }}">GitHub ↗</a>
+      </nav>
+      <button id="menu" aria-label="Documentation menu" aria-controls="sidebar" aria-expanded="false" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
+      </button>
+    </div>
+  </header>
+  <div class="layout grid{% if page.url == '/' %} home{% endif %}">
+    <nav id="sidebar" aria-label="Guides">
+      {% for group in groups %}
+      <section>
+        <h2>{{ group }}</h2>
+        {% for link in pages if link.group == group %}
+        <a href="{{ link.url }}"{% if page.url == link.url %} aria-current="page"{% endif %}>{{ link.label }}</a>
+        {% endfor %}
+      </section>
+      {% endfor %}
+      <div class="external">
+        <a href="https://swarmbots.dev/">Project overview ↗</a>
+        <a href="https://results.swarmbots.dev/">Results ↗</a>
+        <a href="{{ repo }}">GitHub ↗</a>
+      </div>
+    </nav>
+    <main id="content">
+      <article>
+        {% if page.url == "/" %}
+        {% include "overview.html" %}
+        {% else %}
+        <div class="crumb"><a href="/">Docs</a><span>/</span>{{ page.group }}</div>
+        {% endif %}
+        {{ body | safe }}
+      </article>
+      <nav class="pager" aria-label="Adjacent guides">
+        {% if previous %}<a href="{{ previous.url }}">← {{ previous.label }}</a>{% endif %}
+        {% if following %}<a class="next" href="{{ following.url }}">{{ following.label }} →</a>{% endif %}
+      </nav>
+      <footer>
+        <a href="{{ repo }}/blob/{{ revision }}/{{ page.file }}">Source on GitHub ↗</a>
+        <span>SwarmBots {{ version }} · <a href="{{ repo }}/commit/{{ revision }}">{{ revision[:8] }}</a></span>
+      </footer>
+    </main>
+    {% if page.url != "/" and toc %}
+    <nav id="toc" aria-label="On this page">
+      <h2>On this page</h2>
+      {% for anchor, name in toc %}
+      <a href="#{{ anchor }}">{{ name }}</a>
+      {% endfor %}
+    </nav>
+    {% endif %}
+  </div>
+  <dialog id="search" aria-label="Search documentation">
+    <form method="dialog">
+      <input type="search" aria-label="Search documentation" placeholder="Search guides, task IDs and API names" autofocus autocomplete="off">
+      <button aria-label="Close search">Esc</button>
+    </form>
+    <div id="matches" aria-live="polite"></div>
+  </dialog>
+</body>
+</html>

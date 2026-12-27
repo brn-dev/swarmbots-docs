@@ -1,0 +1,6 @@
+_site/
+.venv/
+__pycache__/
+benchmark/
+node_modules/
+.ruff_cache/
