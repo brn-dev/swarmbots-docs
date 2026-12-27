@@ -177,6 +177,8 @@ class PageIndex(HTMLParser):
             self.in_article = False
         if tag == "button":
             self.skip_button = False
+        if self.in_article and self.sections and tag in ("button", "p", "li", "th", "td", "pre"):
+            self.sections[-1]["text"] += " "
         if tag in ("h1", "h2", "h3"):
             self.heading = False
 

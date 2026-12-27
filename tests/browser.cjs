@@ -52,7 +52,11 @@ async function check(browser, viewport) {
   await page.keyboard.press("/");
   const search = page.locator('dialog#search[open] input[type="search"]');
   await search.fill("make_env");
-  await page.locator('#matches a[href^="/api/"]').first().click();
+  const firstResult = page.locator("#matches a").first();
+  await firstResult.waitFor();
+  assert.equal(await firstResult.getAttribute("href"), "/api/#create-and-step-an-environment");
+  assert(!(await firstResult.textContent()).includes("Pythonimport"));
+  await firstResult.click();
   await checkLayout("/api/");
   assert.deepEqual(errors, []);
   await page.close();

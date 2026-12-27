@@ -124,6 +124,7 @@ footer a:hover,.pager a:hover {text-decoration:underline}
 #matches {padding:8px}
 #matches a,#matches p {display:block; padding:12px 14px; border-radius:6px; overflow-wrap:anywhere}
 #matches small {display:block; font-size:13px; color:var(--sub)}
+#matches mark {color:var(--ink); background:#ffe3ca; border-radius:2px}
 #matches a:is(:hover,:focus-visible) {background:var(--mint); color:var(--green)}
 @media(max-width:1120px) {
   .grid,.grid.home {grid-template-columns:var(--sidebar) minmax(0,1fr)}

@@ -65,7 +65,11 @@ function findSections() {
     const heading = (section.guide + " " + section.title).toLowerCase();
     const body = section.text.toLowerCase();
     if (!words.every(word => heading.includes(word) || body.includes(word))) continue;
-    const score = words.reduce((sum, word) => sum + (heading.includes(word) ? 5 : 0), 0);
+    const score = words.reduce((sum, word) => {
+      const position = body.indexOf(word);
+      const relevance = position === -1 ? 0 : 1 / (1 + position / 100);
+      return sum + (heading.includes(word) ? 5 : 0) + relevance;
+    }, 0);
     results.push({section, score});
   }
   matches.replaceChildren();
@@ -76,9 +80,18 @@ function findSections() {
     const title = document.createElement("strong");
     title.textContent = section.guide === section.title ? section.title : section.guide + " · " + section.title;
     const preview = document.createElement("small");
-    const start = Math.max(0, section.text.toLowerCase().indexOf(words[0]) - 30);
-    preview.textContent = (start ? "…" : "") + section.text.slice(start, start + 140) +
-      (section.text.length > start + 140 ? "…" : "");
+    const position = section.text.toLowerCase().indexOf(words[0]);
+    const start = position < 65 ? 0 : section.text.lastIndexOf(" ", position - 30) + 1;
+    const end = section.text.indexOf(" ", start + 130);
+    const snippet = section.text.slice(start, end === -1 ? undefined : end);
+    if (start) preview.append("…");
+    if (position >= 0) {
+      const mark = document.createElement("mark");
+      const offset = position - start;
+      mark.textContent = snippet.slice(offset, offset + words[0].length);
+      preview.append(snippet.slice(0, offset), mark, snippet.slice(offset + words[0].length));
+    } else preview.append(snippet);
+    if (end !== -1) preview.append("…");
     a.append(title, preview);
     matches.append(a);
   }
