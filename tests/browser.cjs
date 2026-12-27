@@ -6,8 +6,8 @@ const {chromium} = require("playwright");
 const base = new URL(process.argv[2] || "http://127.0.0.1:8000/");
 
 async function check(browser, viewport) {
-  const page = await browser.newPage({viewport});
   const mobile = viewport.width < 600;
+  const page = await browser.newPage({viewport, hasTouch:mobile});
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   page.on("response", response => {
@@ -33,6 +33,15 @@ async function check(browser, viewport) {
   await checkLayout("/");
   for (const href of ["https://swarmbots.dev/", "https://results.swarmbots.dev/"])
     assert(await page.locator(`a[href="${href}"]`).count(), "Missing link to " + href);
+  const methods = page.locator("#content").getByRole("link", {name:"Methods and model diagrams"});
+  assert(await methods.isVisible());
+  if (mobile) await methods.tap();
+  else await methods.press("Enter");
+  await checkLayout("/methods/");
+  await page.locator("#architecture-graph svg").waitFor();
+  assert.equal(await page.locator("#model").inputValue(), "mat_qcx");
+  await page.goBack();
+  await checkLayout("/");
   for (const path of ["/api/", "/examples/", "/installation/"]) {
     if (mobile) await page.locator("#menu").click();
     await page.locator(`#sidebar a[href="${path}"]`).first().click();
