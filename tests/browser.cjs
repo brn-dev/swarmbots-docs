@@ -114,9 +114,56 @@ async function check(browser, viewport) {
   assert.match(await page.locator("#desc").innerText(), /no earlier action/);
   await page.locator(".pick button").nth(2).click();
   assert.match(await page.locator("#desc").innerText(), /a₁ and a₂/);
-  await page.locator("#size").selectOption("2.5M NOP0.75M");
-  assert.equal(await page.locator("#full").getAttribute("href"),
-    "https://swarmbots.dev/policy-diagrams/#2.5M%20NOP0.75M/mat_qcx");
+  if (await page.locator("#size").isVisible()) {
+    const count = await page.locator("#architecture-count").innerText();
+    await page.locator("#size").selectOption("2.5M");
+    assert.notEqual(await page.locator("#architecture-count").innerText(), count);
+    await page.locator("#layers").click();
+    await checkLayout("/methods/");
+    const layers = page.locator("#layer-image");
+    await layers.waitFor();
+    await layers.evaluate(img => img.decode());
+    assert.equal(await layers.getAttribute("src"), new URL("/policy-diagrams/2.5M/mat_qcx.svg", base).href);
+    assert(await diagram.isHidden());
+    assert.match(await page.locator("#total").innerText(), /parameters on WallEasy/);
+    await page.locator("#model").selectOption("mat_qcx__shared");
+    assert.notEqual(await page.locator("#breakdown .shared_encoder strong").innerText(), "0");
+    await page.locator("#size").selectOption("10M-4L");
+    await page.reload();
+    await layers.waitFor();
+    assert.equal(await page.locator("#model").inputValue(), "mat_qcx__shared");
+    assert.equal(await page.locator("#size").inputValue(), "10M-4L");
+    await page.locator("#expand-layers").click();
+    await page.locator("#layer-large").evaluate(img => img.decode());
+    await page.locator("#zoom-fit").click();
+    const panel = page.locator("#layer-scroll");
+    assert(await panel.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    await page.locator("#zoom-in").click();
+    assert(await panel.evaluate(el => el.scrollWidth > el.clientWidth));
+    await page.keyboard.press("Escape");
+    await page.locator("#layer-dialog").waitFor({state:"hidden"});
+    for (const [id, ext] of [["svg","svg"], ["mermaid","mmd"], ["dot","dot"]]) {
+      const link = page.locator("#layer-" + id);
+      assert.equal(await link.getAttribute("href"), "/policy-diagrams/10M-4L/mat_qcx__shared." + ext);
+      const [exported] = await Promise.all([page.waitForEvent("download"), link.click()]);
+      assert.equal(await exported.failure(), null);
+      assert.equal(exported.suggestedFilename(), "mat_qcx__shared." + ext);
+    }
+    await page.locator("#architecture").click();
+    await diagram.waitFor();
+    assert.equal(await page.locator("#model").inputValue(), "mat_qcx__shared");
+    assert.equal(await page.locator("#size").inputValue(), "10M-4L");
+    await page.goBack();
+    await layers.waitFor();
+    await page.goto(new URL("/policy-diagrams/#5M-3L%20NOP1M/mat_qcx__no_nop", base).href);
+    await layers.waitFor();
+    assert.equal(await page.locator("#breakdown .next_obs_prediction strong").innerText(), "0");
+    assert.equal(await page.locator("#size").inputValue(), "5M-3L");
+    assert.equal(await page.locator("#model").inputValue(), "mat_qcx__no_nop");
+    assert.equal(new URL(page.url()).hash, "#layers");
+    await page.locator("#architecture").click();
+    await page.locator("#model").selectOption("mat_qcx");
+  }
   await page.locator(".related").first().click();
   assert.equal(await page.locator("#model").inputValue(), "mat_dec");
   assert.match(await page.locator("#desc").innerText(), /other robots’ local observations are excluded/);

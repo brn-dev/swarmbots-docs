@@ -11,6 +11,7 @@
   {% if models %}
   <link rel="stylesheet" href="/methods.css">
   <script id="model-data" type="application/json">{{ models | tojson }}</script>
+  <script id="layer-data" type="application/json">{{ layers | tojson }}</script>
   <script type="module" src="/methods.js"></script>
   {% endif %}
   <script defer src="/docs.js"></script>

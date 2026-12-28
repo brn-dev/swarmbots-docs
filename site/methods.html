@@ -1,17 +1,26 @@
 <h1>{{ title }}</h1>
 <noscript>Interactive diagrams require JavaScript. The <a href="/learning/">learning guide</a> lists the presets and their architectures.</noscript>
 <div id="methods" hidden>
+ <div class="presets">
+  <nav class="diagram-views" aria-label="Diagram view">
+   <a id="architecture" href="#architecture" aria-controls="overview">Architecture</a>
+   <a id="layers" href="#layers" aria-controls="layer-view">Layers and parameters</a>
+  </nav>
+  <code id="key"></code>
+ </div>
  <div class="selectors">
   <label>Method<select id="family"></select></label>
   <label>Model<select id="model"></select></label>
+  <label>Model size<select id="size"></select></label>
  </div>
- <div class="presets"><code id="key"></code><a id="exact" href="https://swarmbots.dev/policy-diagrams/">Layers and parameters ↗</a></div>
+ <section id="overview" aria-labelledby="architecture">
   <p id="lead" aria-live="polite"></p>
-  <section>
-   <h2 id="architecture">Full architecture</h2>
    <figure class="frame">
     <div class="tools architecture-tools">
-     <span id="architecture-name"></span>
+     <div class="architecture-title">
+      <span id="architecture-name"></span>
+      <a id="architecture-count" href="#layers" hidden></a>
+     </div>
      <div class="diagram-actions">
       <button type="button" class="save-diagram">Download SVG</button>
       <button type="button" id="expand" aria-haspopup="dialog">Full size <span aria-hidden="true">⤢</span></button>
@@ -30,7 +39,46 @@
     </div>
     <div class="graph" id="expanded-graph" tabindex="0" role="region" aria-label="Full-size architecture diagram"></div>
    </dialog>
-  </section>
+ </section>
+ <section id="layer-view" aria-labelledby="layers" hidden>
+  <figure id="layer-figure" class="frame">
+   <div class="tools architecture-tools">
+    <span id="total" aria-live="polite"></span>
+    <div class="diagram-actions">
+     <a id="layer-svg" download>Download SVG</a>
+     <button type="button" id="expand-layers" aria-haspopup="dialog">Full size <span aria-hidden="true">⤢</span></button>
+    </div>
+   </div>
+   <div id="breakdown"></div>
+   <button id="layer-preview" type="button" aria-label="Open full-size layer diagram" aria-haspopup="dialog">
+    <img id="layer-image" alt="">
+   </button>
+   <figcaption>
+    Dimensions use the observations and actions of five robots in WallEasy. The total counts shared weights once and includes next-observation prediction (NOP) when enabled.
+    <a href="/policy-parameters/diagrams/">Diagram notation</a>
+   </figcaption>
+  </figure>
+  <p id="layer-files">Download source
+   <a id="layer-mermaid" download>Mermaid</a>
+   <a id="layer-dot" download>Graphviz</a>
+  </p>
+  <p id="layer-unavailable" role="status" hidden>The detailed diagram is unavailable in this build. See the <a href="/policy-parameters/diagrams/">diagram guide</a> for local generation instructions.</p>
+  <dialog id="layer-dialog" aria-labelledby="layer-name">
+   <div class="tools">
+    <span id="layer-name"></span>
+    <div class="zoom" role="group" aria-label="Diagram zoom">
+     <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+     <button type="button" id="zoom-actual" title="Actual size" aria-label="Actual size"></button>
+     <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+     <button type="button" id="zoom-fit">Fit width</button>
+    </div>
+    <button type="button" id="close-layers" autofocus>Close ×</button>
+   </div>
+   <div id="layer-scroll" tabindex="0" role="region" aria-label="Full-size layer diagram">
+    <img id="layer-large" alt="" draggable="false">
+   </div>
+  </dialog>
+ </section>
   <section>
    <h2 id="execution">Action selection</h2>
    <figure class="frame">
@@ -59,14 +107,6 @@
    <h2 id="comparison">Related models</h2>
    <div id="related"></div>
    <p class="note">These comparisons describe the registered SwarmBots implementations. A change in model architecture can also change the allocation of parameters. <a href="/policy-parameters/model-scale/#experimental-comparisons">Comparison limits</a></p>
-  </section>
-  <section>
-   <h2 id="details">Model dimensions</h2>
-   <div class="detail">
-    <label>Model size<select id="size"></select></label>
-    <a class="primary" id="full" href="https://swarmbots.dev/policy-diagrams/">Layers and parameters ↗</a>
-   </div>
-   <p class="note">The diagrams above show information flow through the online networks at the default settings. The layer diagrams use the selected model size and the observation and action dimensions of WallEasy.</p>
   </section>
 </div>
 <div class="guide-links"><a href="/references/#algorithm-origins">Papers and attribution</a>

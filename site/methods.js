@@ -1,4 +1,5 @@
 import {tone, label, box, architecture} from "./diagrams.js";
+import {selection, updateLayers} from "./layers.js";
 
 const $ = id => document.getElementById(id);
 const models = JSON.parse($("model-data").textContent);
@@ -25,10 +26,6 @@ const targets = {
   td3:"TD3 smooths the target actor’s actions with noise and uses the smaller target Q estimate for the bootstrap. Actor updates use the first Q head and, by default, occur once every two critic updates. Gradients pass through the current actions of all active robots.",
   sac:"Soft actor-critic (SAC) samples the next action from the current policy and uses the smaller of two target Q estimates in the bootstrap. The actor balances the smaller online Q estimate against an entropy term. SwarmBots averages action log probabilities over the active robots."
 };
-const choices = [
-  ["2.5M","2.5M NOP0.75M"],["5M · 2 layers","5M-2L NOP1M"],["5M · 3 layers","5M-3L NOP1M"],
-  ["10M · 3 layers","10M-3L NOP2M"],["10M · 4 layers","10M-4L NOP2M"],["10M · 5 layers","10M-5L NOP2M"]
-];
 function comparisons(m) {
   const key=m.key;
   const items=[];
@@ -178,19 +175,21 @@ for (const button of document.querySelectorAll(".save-diagram")) {
     setTimeout(() => URL.revokeObjectURL(url), 30000);
   };
 }
-function draw() {drawArchitecture(); drawActor(); drawValue();}
-function updateLink(){
-  const link="https://swarmbots.dev/policy-diagrams/#"+encodeURIComponent($("size").value)+"/"+m.key;
-  $("full").href=link;
-  $("exact").href=link;
+function draw() {
+  updateLayers(m.key);
+  if (!$("overview").hidden) drawArchitecture();
+  drawActor();
+  drawValue();
+}
+function syncSelection(key) {
+  const url = new URL(location.href);
+  url.searchParams.set("variant", key);
+  if ($("size").value) url.searchParams.set("size", $("size").value);
+  url.hash = $("overview").hidden ? "layers" : "architecture";
+  history.replaceState(null, "", url);
 }
 function selectModel(key, syncUrl=true){
-  if (syncUrl) {
-    const url = new URL(location.href);
-    url.searchParams.set("variant", key);
-    url.hash = "";
-    history.replaceState(null, "", url);
-  }
+  if (syncUrl) syncSelection(key);
   m=models.find(model=>model.key===key);
   $("family").value=m.family;
   $("model").replaceChildren(...models.filter(model=>model.family===m.family).map(model=>new Option(model.label,model.key)));
@@ -222,13 +221,13 @@ function selectModel(key, syncUrl=true){
     $("nop").textContent = source+" By default, the predictor estimates changes in public observations and the values of binary flags over three steps. "+steps+" Future observations serve as training targets. Action selection does not require the predictor.";
   }
   comparisons(m);
-  updateLink();
   draw();
 }
 for(const family of new Set(models.map(m=>m.family)))$("family").add(new Option(family,family));
-for(const [label,key] of choices)$("size").add(new Option(label,key));
-$("size").value=choices[1][1];
-$("size").onchange=updateLink;
+$("size").onchange=()=>{
+  syncSelection(m.key);
+  updateLayers(m.key);
+};
 $("family").onchange=()=>selectModel($("family").value==="MAT"?"mat_ind":models.find(m=>m.family===$("family").value).key);
 $("model").onchange=()=>selectModel($("model").value);
 for(const button of document.querySelectorAll(".pick button"))button.onclick=()=>{
@@ -236,7 +235,17 @@ for(const button of document.querySelectorAll(".pick button"))button.onclick=()=
   for(const other of document.querySelectorAll(".pick button"))other.setAttribute("aria-pressed",String(other===button));
   drawActor();
 };
+function restoreView() {
+  const key = selection(models);
+  const layers = location.hash === "#layers" || location.hash === "#details";
+  $("architecture").setAttribute("aria-current", String(!layers));
+  $("layers").setAttribute("aria-current", String(layers));
+  $("overview").hidden = layers;
+  $("layer-view").hidden = !layers;
+  if (key !== m?.key) selectModel(key, false);
+  else draw();
+}
 $("methods").hidden = false;
-const requested = new URLSearchParams(location.search).get("variant");
-selectModel(models.some(item => item.key === requested) ? requested : "mat_qcx", false);
+restoreView();
+window.addEventListener("popstate", restoreView);
 new ResizeObserver(draw).observe($("content"));

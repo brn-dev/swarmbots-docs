@@ -37,13 +37,14 @@ const links = [...document.querySelectorAll("#toc a")];
 if (links.length) {
   const headings = links.map(a => document.getElementById(a.hash.slice(1)));
   function markSection() {
-    const active = headings.findLastIndex(h => h.getBoundingClientRect().top <= 110);
+    const active = headings.findLastIndex(h => h.getAttribute("aria-current") !== "false" && h.getBoundingClientRect().top <= 110);
     links.forEach((a, i) => {
       if (i === active) a.setAttribute("aria-current", "location");
       else a.removeAttribute("aria-current");
     });
   }
   window.addEventListener("scroll", markSection, {passive:true});
+  window.addEventListener("hashchange", markSection);
   markSection();
 }
 
