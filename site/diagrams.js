@@ -67,11 +67,11 @@ function paths(m) {
 function caption(m) {
   if (m.objective !== "ppo") {
     const prediction = m.noNop ? "Next-observation prediction is disabled." : "The first prediction uses projected critic features directly.";
-    return "The critic trains on recorded joint actions. During the actor update, the current policy supplies the action instead (dashed arrow). "+prediction;
+    return "The critic trains on recorded joint actions. The dashed arrow shows the joint action that the current policy supplies during the actor update. "+prediction;
   }
   if (m.noNop) return "Next-observation prediction is disabled for this preset.";
   if (m.shared) return "The public encoder supplies features to the actor, the critic and the predictor. Only the critic receives privileged inputs.";
-  return "The predictor uses critic features before the value head. The actor has a separate encoder and uses only public observations.";
+  return "The predictor receives critic features before they enter the value head. The actor uses a separate encoder that receives only public observations.";
 }
 
 function route(points, color, dashed=false) {

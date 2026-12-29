@@ -322,7 +322,7 @@ def build(root: Path, *, require_diagrams: bool = False) -> None:
                     url=path,
                     guide=title,
                     title=title,
-                    text="Full architecture diagram, action selection, critic and training objective, next-observation prediction.",
+                    text="The full architecture diagram shows how the actor selects actions and how the critic and next-observation prediction contribute to training.",
                 )
             )
             sections.append(
@@ -330,7 +330,7 @@ def build(root: Path, *, require_diagrams: bool = False) -> None:
                     url=path + "#layers",
                     guide=title,
                     title="Layers and parameters",
-                    text="Policy size diagrams, layer dimensions and parameter counts by model and scale on WallEasy.",
+                    text="Policy diagrams show layer dimensions and parameter counts for each model and scale on WallEasy.",
                 )
             )
             for model in models:

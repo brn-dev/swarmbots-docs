@@ -2,7 +2,7 @@
   <div>
     <div class="version"><a href="{{ repo }}/tree/{{ revision }}">Main branch</a> · SwarmBots {{ version }}</div>
     <h1 id="swarmbots-documentation">SwarmBots documentation</h1>
-    <p>SwarmBots is a GPU-accelerated continuous control benchmark for multi-agent reinforcement learning. Each agent controls the movement and physical connections of one simulated modular robot.</p>
+    <p>SwarmBots is a GPU-accelerated continuous control benchmark for multi-agent reinforcement learning. Each agent controls how one simulated modular robot moves and connects to other robots.</p>
     <div class="actions">
       <a class="primary" href="/installation/">Installation <span>→</span></a>
       <a href="/api/">Python API <span>→</span></a>
@@ -38,7 +38,7 @@
 <a class="methods-preview" href="/methods/" aria-labelledby="method-diagrams" aria-describedby="methods-brief">
   <div>
     <h2 id="method-diagrams">Methods and model diagrams <span aria-hidden="true">→</span></h2>
-    <p id="methods-brief">Interactive diagrams explain how each baseline selects actions and estimates value.</p>
+    <p id="methods-brief">Interactive diagrams show how each baseline selects robot actions and estimates the value of the team’s state or joint action.</p>
   </div>
   <svg viewBox="0 0 310 116" role="img" aria-label="MAT-QCX uses separate actor and critic encoders. The critic encoder supplies the value head and the predictor.">
     <g fill="none" stroke-width="1.6">
@@ -67,16 +67,16 @@
 </a>
 <section class="start">
   <h2 id="using-the-benchmark">First simulation</h2>
-  <p>With Python 3.11 or newer and <a href="https://docs.astral.sh/uv/">uv</a>, run two WallEasy environments on the CPU.</p>
+  <p>SwarmBots requires Python 3.11 or later. The following commands use Git and <a href="https://docs.astral.sh/uv/">uv</a> to install SwarmBots from source and run two WallEasy simulations on the CPU.</p>
   <pre tabindex="0"><span class="code-head"><span>Terminal</span><button type="button" class="copy" aria-live="polite" hidden>Copy</button></span><code>git clone https://github.com/brn-dev/swarmbots.git
 cd swarmbots
 uv sync --locked
 uv run --locked swarmbots smoke SwarmBots-WallEasy-v0 --device cpu --num-envs 2</code></pre>
-  <p>The command prints a JSON summary. For training or larger batches, see <a href="/gpu-setup/">GPU setup</a>.</p>
+  <p>The final command prints a JSON summary of the run. The <a href="/gpu-setup/">GPU setup guide</a> covers training and larger simulation batches.</p>
 </section>
 <div class="routes">
-  <a href="/scenarios/"><b>Choose a task <span>→</span></b>Observations, rewards and success criteria</a>
-  <a href="/api/#integrate-a-custom-learner"><b>Integrate a learner <span>→</span></b>Batched environments and policy inputs</a>
-  <a href="/examples/#train-evaluate-and-record-a-preset"><b>Train a baseline <span>→</span></b>Training scripts, checkpoints and videos</a>
-  <a href="/benchmark-protocol/"><b>Evaluate a policy <span>→</span></b>Evaluation seeds, metrics and reports</a>
+  <a href="/scenarios/"><b>Benchmark tasks <span>→</span></b>Observations, rewards and success criteria</a>
+  <a href="/api/#integrate-a-custom-learner"><b>Custom learners <span>→</span></b>Batched environments and policy inputs</a>
+  <a href="/examples/#train-evaluate-and-record-a-preset"><b>Baseline training <span>→</span></b>Training scripts, checkpoints and videos</a>
+  <a href="/benchmark-protocol/"><b>Policy evaluation <span>→</span></b>Evaluation seeds, metrics and reports</a>
 </div>

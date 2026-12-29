@@ -4,27 +4,27 @@ import {selection, updateLayers} from "./layers.js";
 const $ = id => document.getElementById(id);
 const models = JSON.parse($("model-data").textContent);
 const intro = {
-  PPO:"Proximal policy optimization (PPO) treats the swarm as a single controller. A multilayer perceptron reads the public observations in robot-slot order and produces a feature vector for each robot.",
-  MAPPO:"Multi-agent PPO (MAPPO) learns a local controller using a centralized estimate of team value. Every robot runs the same policy using its own observations and any public task information.",
-  MAT:"The multi-agent transformer (MAT) presets use PPO to optimize a team objective. They differ in how observations are combined and whether actions are sampled in parallel or in sequence.",
-  MADDPG:"Multi-agent deep deterministic policy gradient (MADDPG) learns a deterministic controller for each robot with shared weights. A centralized critic estimates one value for the entire joint action.",
-  MATD3:"Multi-agent twin delayed deep deterministic policy gradient (MATD3) uses a local deterministic actor. Two estimates of the same team action value enter the training target.",
-  TMATD3:"TMATD3 combines the TD3 update with an attention-based team critic. The two actor variants differ in whether each robot can condition its action on the other robots’ public observations.",
-  MASAC:"Multi-agent soft actor-critic (MASAC) learns a stochastic local controller from replay. Its centralized critic combines the robots’ observations and actions through a Deep Set encoder.",
-  TMASAC:"Transformer-based multi-agent soft actor-critic (TMASAC) learns a stochastic policy from replay. A transformer in the critic combines information about all active robots and their actions."
+  PPO:"The SwarmBots implementation of proximal policy optimization (PPO) uses a single controller for the swarm. A multilayer perceptron reads the public observations in robot-slot order and produces one feature vector per robot.",
+  MAPPO:"Multi-agent PPO (MAPPO) trains a local policy using a centralized estimate of team value. Each robot applies the same policy to its own observations and any public task variables.",
+  MAT:"The multi-agent transformer (MAT) presets use PPO to optimize a team objective. They differ in how the actor combines observations across robots and whether it samples actions in parallel or in sequence.",
+  MADDPG:"Multi-agent deep deterministic policy gradient (MADDPG) trains a deterministic policy that all robots share. A centralized critic estimates the value of the joint action for the team.",
+  MATD3:"Multi-agent twin delayed deep deterministic policy gradient (MATD3) uses a deterministic local policy. Two critic heads estimate the value of the same joint action. The smaller estimate enters the training target.",
+  TMATD3:"TMATD3 combines the TD3 update with an attention-based team critic. The two variants differ in whether each robot’s policy has access to the other robots’ public observations.",
+  MASAC:"Multi-agent soft actor-critic (MASAC) trains a stochastic local policy on transitions from a replay buffer. Its centralized critic combines the robots’ observations and actions through a Deep Set encoder.",
+  TMASAC:"Transformer-based multi-agent soft actor-critic (TMASAC) trains a stochastic policy on transitions from a replay buffer. A transformer in the critic combines the observations and actions of all active robots."
 };
 const decoding = {
-  local:"A multilayer perceptron processes each robot separately. Sharing its weights across robots gives each robot the same decision rule. Another robot’s local observation can influence this robot through the environment over time, but there is no direct input path at the current step.",
-  joint:"The joint encoder concatenates the padded robot slots and public task variables. A shared head maps each output slot to its action distribution. The encoder’s input width depends on the number of slots, and interchanging two slots can change how their observations are processed.",
-  attention:"Self-attention mixes information across active robots. Each robot then has a separate feature vector, which the same action head processes in parallel. The features can reflect the whole swarm even though the head takes no other robot’s sampled action as input.",
-  original:"The decoder shifts the action sequence by one position, starting with a zero token. A causal mask limits attention to actions already available in the sequence. Observation features query the resulting representation. All actions reach the simulator together after decoding.",
-  qcx:"The query/context decoder (QCX) pairs each earlier action with the corresponding robot’s features. The current robot queries these pairs and then attends to the public features of all active robots. The first robot has no earlier action to query. The simulator advances only after the entire joint action has been assembled."
+  local:"The same multilayer perceptron processes each robot’s inputs separately. Other robots can influence those inputs through their effects on the environment, but the policy has no direct access to their local observations.",
+  joint:"The encoder concatenates the observations in all robot slots, including padding, with the public task variables. Its input width therefore depends on the number of slots. Swapping two robots between slots can change how the encoder processes their observations. A shared head maps each output slot to an action distribution.",
+  attention:"Self-attention combines observations across active robots to produce one feature vector per robot. A shared action head processes these vectors in parallel. Each action can depend on observations from the whole swarm without depending on another robot’s sampled action.",
+  original:"The decoder shifts the action sequence by one position and inserts a zero token at the start. A causal mask restricts attention to earlier actions in the sequence. Observation features query the resulting representation. Once decoding is complete, the simulator applies all actions together.",
+  qcx:"The query/context decoder (QCX) pairs each earlier action with the features of the robot that took it. The current robot queries these pairs, then attends to the public features of all active robots. The first robot has no earlier action to query. The simulator applies all actions together once decoding is complete."
 };
 const targets = {
-  ppo:"The team value supplies one advantage estimate per world and time step. MAPPO and MAT apply the PPO clipping rule separately to each active robot’s likelihood ratio, using the same team advantage.",
-  ddpg:"The critic fits a discounted target from replay using a slowly updated target actor and critic. The actor update differentiates the team value through all active robots’ current actions together. Exploration noise is added during data collection.",
-  td3:"TD3 smooths the target actor’s actions with noise and uses the smaller target Q estimate for the bootstrap. Actor updates use the first Q head and, by default, occur once every two critic updates. Gradients pass through the current actions of all active robots.",
-  sac:"Soft actor-critic (SAC) samples the next action from the current policy and uses the smaller of two target Q estimates in the bootstrap. The actor balances the smaller online Q estimate against an entropy term. SwarmBots averages action log probabilities over the active robots."
+  ppo:"The team value yields one advantage estimate per world and time step. MAPPO and MAT use this same advantage for all active robots and apply PPO clipping to each robot’s likelihood ratio separately.",
+  ddpg:"The critic learns from recorded transitions using a discounted target computed with a slowly updated target actor and critic. The actor update differentiates the team value through the current actions of all active robots. During data collection, the policy adds noise to its actions for exploration.",
+  td3:"TD3 adds noise to smooth the target actor’s actions and uses the smaller of the two target Q estimates for bootstrapping. By default, the actor updates once every two critic updates. Its gradient passes through the first Q head and the current actions of all active robots.",
+  sac:"Soft actor-critic (SAC) samples the next action from the current policy and uses the smaller of two target Q estimates for bootstrapping. The actor objective balances the smaller online Q estimate against an entropy term. SwarmBots averages action log probabilities over the active robots."
 };
 function comparisons(m) {
   const key=m.key;
@@ -33,29 +33,29 @@ function comparisons(m) {
     if (key !== id) items.push([id,label,txt]);
   }
   if(m.family==="PPO" || m.family==="MAPPO") {
-    row("ppo","PPO","A joint observation encoder and a joint likelihood ratio change both the model and the update.");
-    row("mappo__deepset_critic","MAPPO","Local decisions with separate actor and critic encoders. Value and prediction losses update the critic encoder.");
-    row("mappo__shared","Shared MAPPO","Value and prediction losses also train the local actor encoder. The actor remains decentralized.");
-    row("mat_dec","MAT-DEC","A per-robot actor with attention in the critic instead of Deep Set communication.");
+    row("ppo","PPO","A single encoder processes all robots’ observations. PPO clips one likelihood ratio for the joint action.");
+    row("mappo__deepset_critic","MAPPO","The local actor and centralized critic have separate encoders. Value and prediction losses update the critic encoder.");
+    row("mappo__shared","Shared MAPPO","Value and prediction losses also update the local actor encoder. The actor remains decentralized.");
+    row("mat_dec","MAT-DEC","A local actor selects the actions. The critic uses attention to combine information across robots.");
   } else if(m.family==="MAT") {
-    row("mat_dec","MAT-DEC","Remove cross-robot attention from the actor. Each robot receives only its own local inputs and the public task variables.");
-    row("mat_ind","MAT-IND","Keep observation attention and produce every action in parallel.");
-    row("mat_qcx","MAT-QCX","Each robot can also condition on earlier actions from the same control step.");
-    row("mat_orig","Original MAT","The decoder uses shifted action tokens. Its critic also has a different value readout, so this comparison changes more than decoding.");
+    row("mat_dec","MAT-DEC","Each robot’s policy uses only its local observations and the public task variables.");
+    row("mat_ind","MAT-IND","The actor combines observations across robots through attention and generates all actions in parallel.");
+    row("mat_qcx","MAT-QCX","Each robot’s action can depend on earlier actions in the same control step.");
+    row("mat_orig","Original MAT","The decoder uses shifted action tokens. The critic also differs in how it estimates team value from individual robot features.");
     if (key.includes("ind") || key.includes("qcx")) {
       const prefix=key.split("__")[0];
-      row(prefix+"__shared","Shared encoder","Critic and prediction losses update the actor’s public representation.");
-      row(prefix+"__lstm","LSTM","Add temporal memory to the actor and critic."+(prefix==="mat_qcx"?" The recurrent decoder also has one block instead of two.":""));
+      row(prefix+"__shared","Shared encoder","Critic and prediction losses update the actor’s public observation encoder.");
+      row(prefix+"__lstm","LSTM","The actor and critic each maintain a separate history."+(prefix==="mat_qcx"?" The recurrent decoder has one block and the feed-forward decoder has two.":""));
     }
   } else {
     const sac=m.objective==="sac";
     const team=sac?"TMASAC":"TMATD3";
     const base=sac?"MASAC":"MATD3";
-    row(base.toLowerCase()+"__deepset_critic",base,"A per-robot actor and a centralized Deep Set critic encoder.");
-    row(team.toLowerCase()+"_dec",team+"-Dec","The same local actor as "+base+" with cross-robot attention in the critic encoder.");
-    row(team.toLowerCase(),team,"Cross-robot attention in the actor as well as the critic. The action heads operate in parallel.");
-    if (sac) row("tmasac__slstm","TMASAC · sLSTM","Temporal memory changes the actor and gives the critic an additional input.");
-    else row("maddpg__deepset_critic","MADDPG","One Q head and a deterministic target action, without TD3’s delay or smoothing.");
+    row(base.toLowerCase()+"__deepset_critic",base,"A local actor selects the actions. The centralized critic uses a Deep Set encoder.");
+    row(team.toLowerCase()+"_dec",team+"-Dec","The local actor matches "+base+". The critic encoder uses attention across robots.");
+    row(team.toLowerCase(),team,"Both actor and critic use attention across robots. The action heads operate in parallel.");
+    if (sac) row("tmasac__slstm","TMASAC · sLSTM","The actor maintains a history across control steps. The critic receives a projection of the actor’s memory state.");
+    else row("maddpg__deepset_critic","MADDPG","The critic has one Q head. The training update uses deterministic target actions without TD3’s delay or smoothing.");
   }
   $("related").replaceChildren(...items.map(([id,label,txt])=>{
     const button=document.createElement("button");
@@ -201,24 +201,24 @@ function selectModel(key, syncUrl=true){
   const shared=m.shared&&m.family!=="PPO";
   const causal=["qcx","original"].includes(m.actor);
   $("actor-text").textContent=decoding[m.actor]+(m.actor==="qcx"?(m.memory?" The recurrent preset has one QCX block.":" The feed-forward preset has two QCX blocks."):"");
-  let crit={joint:"The shared public features feed the value head together with the privileged inputs.",set:"The critic pools messages from the active robots and combines the pooled result with each robot’s own features.",gated:"A learned gate controls how much of the pooled message each robot receives. Only the encoder uses these gates. The final value heads use ordinary Deep Set interactions.",attention:"Attention lets each robot’s critic features depend on the other active robots. A Deep Set readout pools the resulting features.",original:"The critic predicts a value for each robot token and pools these predictions to estimate one team value."}[m.critic];
-  if(shared) crit+=" Public features come from the actor encoder. The critic also receives public task variables and privileged fields in its private branch.";
-  if(!on)crit+=" Critic fitting uses the recorded joint action."+(m.objective==="ddpg"?"":" The two Q heads share the same action-conditioned encoder.");
+  let crit={joint:"The value head combines the shared public features with privileged inputs.",set:"The critic pools messages from the active robots and combines the pooled message with each robot’s own features.",gated:"A learned gate in the critic encoder determines which features of the pooled message each robot receives. The final value heads use ungated Deep Set interactions.",attention:"Attention allows each robot’s critic features to depend on the other active robots. A Deep Set readout pools the resulting features.",original:"The critic predicts a value for each robot token and averages these predictions to estimate team value."}[m.critic];
+  if(shared) crit+=" The actor encoder supplies the public features. The private critic branch also receives public task variables and privileged fields.";
+  if(!on)crit+=" The critic trains on the recorded joint action."+(m.objective==="ddpg"?"":" Both Q heads share an encoder that conditions on this action.");
   $("critic-caption").textContent=crit;
-  $("objective").textContent=m.family==="PPO"?"PPO compares the old and new likelihood of the whole joint action. It multiplies the active robots’ probability ratios before clipping. With three ratios of 1.1 and a fourth of 1, the joint ratio is 1.331. MAPPO and MAT apply clipping to each robot’s ratio separately.":targets[m.objective];
-  if (causal) $("objective").textContent+=" A robot’s likelihood in an autoregressive decoder is conditional on the earlier recorded actions.";
+  $("objective").textContent=m.family==="PPO"?"PPO compares the likelihood of the joint action under the new and old policies. It multiplies the active robots’ likelihood ratios before clipping. For example, three ratios of 1.1 and a fourth of 1 give a joint ratio of 1.331. MAPPO and MAT clip each robot’s ratio separately.":targets[m.objective];
+  if (causal) $("objective").textContent+=" An autoregressive decoder computes each action’s likelihood conditional on the earlier recorded actions in the same control step.";
   $("memory").hidden=!m.memory;
-  $("memory").textContent=on?"The actor and critic maintain separate histories across control steps. The actor can run without the privileged critic.":(m.memory==="sLSTM"?"The actor uses headwise sLSTM memory.":"The actor uses dense LSTM memory.")+" The critic receives a projection of the detached actor state. The critic loss can train the projection without propagating through the actor’s memory. This comparison therefore also changes the critic’s inputs.";
+  $("memory").textContent=on?"The actor and critic maintain separate histories across control steps. The actor can select actions without access to the critic or its privileged inputs.":(m.memory==="sLSTM"?"The actor uses headwise sLSTM memory.":"The actor uses dense LSTM memory.")+" The critic receives a projection of the detached actor state. The critic loss trains this projection without propagating gradients through the actor’s memory. Adding memory therefore also changes the critic’s inputs.";
   if (m.noNop) {
-    $("nop").textContent="This preset disables next-observation prediction (NOP). The actor and critic retain their main architecture.";
+    $("nop").textContent="This preset disables next-observation prediction (NOP) and preserves the actor and critic architectures.";
   } else {
     const source = m.shared
       ? "Policy, value and prediction losses all update the shared public encoder."
       : "The prediction loss updates the critic encoder. The actor encoder is separate.";
     const steps = on
-      ? "The transition model starts from the projected features and processes one recorded joint action per step."
-      : "The critic features already include the recorded action at time t. Their projection provides the first prediction at t + 1. The transition model then uses the actions at t + 1 and t + 2 to predict the following two steps.";
-    $("nop").textContent = source+" By default, the predictor estimates changes in public observations and the values of binary flags over three steps. "+steps+" Future observations serve as training targets. Action selection does not require the predictor.";
+      ? "The transition model starts from projected encoder features and processes one recorded joint action per step."
+      : "The critic features already include the recorded action at time t. The predictor uses their projection for its first prediction at t + 1. The transition model then uses the actions at t + 1 and t + 2 to predict the next two steps.";
+    $("nop").textContent = source+" By default, the predictor estimates changes in public observations and the values of binary flags over the next three steps. "+steps+" Future observations provide the training targets. The actor selects actions independently of the predictor.";
   }
   comparisons(m);
   draw();
