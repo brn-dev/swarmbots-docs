@@ -269,6 +269,8 @@ async function check(browser, viewport) {
     const equations = (await losses.locator(".equations math:visible").allTextContents()).join(" ");
     if (model.objective === "sac") {
       assert(equations.includes(local ? "ai∣oi,g" : "ai∣𝐨"), model.key);
+      assert(equations.includes("⟨logπ⟩="), model.key);
+      assert(equations.includes("α⟨logπ⟩′"), model.key);
     }
     assert(equations.includes("Lπ"), model.key);
     assert.equal(equations.includes("LNOP"), !model.noNop, model.key);

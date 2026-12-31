@@ -3,9 +3,9 @@
  <p id="loss-model"><span id="loss-preset"></span> · Preset defaults</p>
  <div data-loss="ppo">
   <h3>Policy and entropy</h3>
-  <p>For each active robot {{ math('i') }}, {{ math('\\ell_i') }} is the log probability of its recorded action under the current policy. The superscript “old” denotes the policy that collected the rollout. <span data-loss="causal">Both probabilities condition on the earlier recorded actions in the same step. </span>The joint likelihood ratio multiplies the individual ratios.</p>
+  <p>For each active robot {{ math('i') }}, {{ math('\\log\\,\\pi_i') }} is the log probability of its recorded action under the current policy. The superscript “old” denotes the policy that collected the rollout. <span data-loss="causal">Both probabilities condition on the earlier recorded actions in the same step. </span>The joint likelihood ratio multiplies the individual ratios.</p>
   <div class="equations">
-   {% filter equation %}\rho_i = \exp(\ell_i - \ell_i^{\mathrm{old}}){% endfilter %}
+   {% filter equation %}\rho_i = \exp(\log\,\pi_i - \log\,\pi_i^{\mathrm{old}}){% endfilter %}
    {% filter equation %}\rho_{\mathrm{J}} = \prod_i \rho_i{% endfilter %}
   </div>
   <p>The learner standardizes the team advantage {{ math('A') }} over valid steps in the minibatch. For a likelihood ratio {{ math('u') }}, the policy objective takes the smaller of the clipped and unclipped products.</p>
@@ -17,14 +17,14 @@
    <p>Joint PPO clips the ratio once per team step. Both the policy loss and the entropy term average over valid team steps.</p>
    <div class="equations">
     {% filter equation %}L_\pi = -\mathbb{E}[S(\rho_{\mathrm{J}})]{% endfilter %}
-    {% filter equation %}L_{\mathrm{ent}} = \mathbb{E}[\rho_{\mathrm{J}} \sum_i \ell_i]{% endfilter %}
+    {% filter equation %}L_{\mathrm{ent}} = \mathbb{E}[\rho_{\mathrm{J}} \sum_i \log\,\pi_i]{% endfilter %}
    </div>
   </div>
   <div data-loss="per-robot">
    <p>Each robot uses the same team advantage. The policy loss clips each robot’s ratio separately. Both means below weight each valid robot at each step equally, so a step with five active robots contributes five terms.</p>
    <div class="equations">
     {% filter equation %}L_\pi = -\mathbb{E}_{t,i}[S(\rho_i)]{% endfilter %}
-    {% filter equation %}L_{\mathrm{ent}} = \mathbb{E}_{t,i}[\rho_{\mathrm{J}}\,\ell_i]{% endfilter %}
+    {% filter equation %}L_{\mathrm{ent}} = \mathbb{E}_{t,i}[\rho_{\mathrm{J}}\,\log\,\pi_i]{% endfilter %}
    </div>
   </div>
   <p>The entropy term uses the <strong>unclipped joint ratio</strong>. Gradients pass through both this ratio and the log probability. Minimizing this term encourages higher entropy.</p>
@@ -53,7 +53,8 @@
 
  <div data-loss="replay">
   <h3>Critic target</h3>
-  <p>The critic uses the recorded joint action and inputs {{ math('\\mathbf{x}') }}, including any privileged observations. <span data-policy="local local-map">Each robot’s actor uses only its local observation {{ math('o_i') }} and any public task variables {{ math('g') }} from the joint observation {{ math('\\mathbf{o}') }}.</span><span data-policy="parallel joint-map">The actor uses the joint public observation {{ math('\\mathbf{o}') }}.</span> Primes denote the next step and bars denote slowly updated target networks. The learner divides the team reward by the running standard deviation of discounted returns to obtain {{ math('r') }}.</p>
+  <p>The critic uses the recorded joint action and inputs {{ math('\\mathbf{x}') }}, including any privileged observations. <span data-policy="local local-map">Each robot’s actor uses only its local observation {{ math('o_i') }} and any public task variables {{ math('g') }} from the joint observation {{ math('\\mathbf{o}') }}.</span><span data-policy="parallel joint-map">The actor uses the joint public observation {{ math('\\mathbf{o}') }}.</span></p>
+  <p>A prime denotes the next step. For example, {{ math("\\mathbf{x}'") }} is the next critic input. The bar in {{ math('\\overline{Q}') }}<span data-loss="ddpg"> or {{ math('\\overline{\\mu}') }}</span> denotes a slowly updated target network.</p>
   <div data-loss="ddpg">
    <p>The target actor supplies the next action. A single target critic estimates its value.</p>
    <div class="equations">
@@ -68,14 +69,17 @@
    </div>
   </div>
   <div data-loss="sac">
-   <p>The current actor samples the next joint action {{ math('\\mathbf{a}\'') }}. For each draw, {{ math('\\ell') }} is the mean log probability across the {{ math('n') }} active robots. Each robot’s log probability already sums over its action coordinates. The target uses the next step’s mean {{ math('\\ell\'') }} and entropy temperature {{ math('\\alpha') }}.</p>
+   <p>Each robot’s log probability is the sum over its action coordinates. The angle brackets in {{ math('\\langle\\log\\,\\pi\\rangle') }} denote the mean across the {{ math('n') }} active robots.</p>
    <div class="equations">
-    <div data-policy="local">{% filter equation %}\ell = \frac{1}{n}\sum_i \log\,\pi_\theta(a_i \mid o_i,g){% endfilter %}</div>
-    <div data-policy="parallel">{% filter equation %}\ell = \frac{1}{n}\sum_i \log\,\pi_{\theta,i}(a_i \mid \mathbf{o}){% endfilter %}</div>
-    {% filter equation %}z = \min\limits_{j=1,2}\,\overline{Q}_j(\mathbf{x}',\mathbf{a}') - \alpha \ell'{% endfilter %}
+    <div data-policy="local">{% filter equation %}\langle\log\,\pi\rangle = \frac{1}{n}\sum_i \log\,\pi_\theta(a_i \mid o_i,g){% endfilter %}</div>
+    <div data-policy="parallel">{% filter equation %}\langle\log\,\pi\rangle = \frac{1}{n}\sum_i \log\,\pi_{\theta,i}(a_i \mid \mathbf{o}){% endfilter %}</div>
+   </div>
+   <p>Given the next observation {{ math("\\mathbf{o}'") }} from replay, the current actor samples a new joint action {{ math("\\mathbf{a}'") }}. The target uses the mean log probability {{ math("\\langle\\log\\,\\pi\\rangle'") }} of that sample and the entropy temperature {{ math('\\alpha') }}.</p>
+   <div class="equations">
+    {% filter equation %}z = \min\limits_{j=1,2}\,\overline{Q}_j(\mathbf{x}',\mathbf{a}') - \alpha\,\langle\log\,\pi\rangle'{% endfilter %}
    </div>
   </div>
-  <p>The bootstrap indicator {{ math('b') }} is zero on termination and one otherwise. A time limit alone allows bootstrapping from the final observation before reset. The target {{ math('y') }} is held fixed during differentiation.</p>
+  <p>The learner divides the team reward by the running standard deviation of discounted returns to obtain {{ math('r') }}. The bootstrap indicator {{ math('b') }} is zero on termination and one otherwise. A time limit alone allows bootstrapping from the final observation before reset. The target {{ math('y') }} is held fixed during differentiation.</p>
   <div class="equations">
    {% filter equation %}y = r + 0.99\, b\, z{% endfilter %}
   </div>
@@ -97,10 +101,10 @@
   </div>
   <div data-loss="sac">
    <h3>Actor and temperature losses</h3>
-   <p>The actor samples {{ math('\\mathbf{a}') }} from its current policy at the replayed observation. Its loss uses the smaller online Q estimate and holds {{ math('\\alpha') }} fixed. The temperature optimizer adjusts {{ math('\\log\\,\\alpha') }} separately, treating {{ math('\\ell') }} as a constant.</p>
+   <p>The actor samples {{ math('\\mathbf{a}') }} from its current policy at the replayed observation. Its loss uses the smaller online Q estimate and holds {{ math('\\alpha') }} fixed. The temperature optimizer adjusts {{ math('\\log\\,\\alpha') }} separately, treating {{ math('\\langle\\log\\,\\pi\\rangle') }} as a constant.</p>
    <div class="equations">
-    {% filter equation %}L_\pi = \mathbb{E}[\alpha\ell - \min\limits_{j=1,2}\,Q_j(\mathbf{x},\mathbf{a})]{% endfilter %}
-    {% filter equation %}L_\alpha = -\mathbb{E}[\log(\alpha)\,(\ell + H_*)]{% endfilter %}
+    {% filter equation %}L_\pi = \mathbb{E}[\alpha\,\langle\log\,\pi\rangle - \min\limits_{j=1,2}\,Q_j(\mathbf{x},\mathbf{a})]{% endfilter %}
+    {% filter equation %}L_\alpha = -\mathbb{E}[\log(\alpha)\,(\langle\log\,\pi\rangle + H_*)]{% endfilter %}
    </div>
    <p>The temperature starts at 0.05. The target entropy {{ math('H_{*}') }} is −0.1 times the action dimension of one robot. Averaging over robots keeps the target independent of swarm size.</p>
   </div>
