@@ -91,7 +91,7 @@ function drawActor(){
   const decoder=m.actor==="qcx"?"QCX decoder":m.actor==="original"?"MAT decoder":"Action head";
   const prev=Array.from({length:focus-1},(_,i)=>"a"+sub[i+1]);
   const active=causal && prev.length>0;
-  const name="a"+sub[focus], idx=sub[focus];
+  const name="a"+sub[focus];
   const data = (x,y) => [1,2,3,4].map((n,i)=>box(x+i*38,y,32,32,local&&focus!==n?"off":"obs","o"+sub[n])).join("")+box(x+158,y,32,32,"obs","g");
   const head=causal?"Position "+focus:m.actor==="joint"?"Slot "+focus:"Robot "+focus;
   const action=m.objective==="ddpg" || m.objective==="td3"?"Action":"Sample";
@@ -124,11 +124,11 @@ function drawActor(){
   for (const example of document.querySelectorAll("[data-robot]")) {
     example.hidden = Number(example.dataset.robot) !== focus;
   }
-  const msg=local?"Robot "+focus+" uses its own observation o"+idx+" and any public task variables g. The other robots’ local observations are excluded.":"The joint input o includes all four robots’ public observations and any shared task variables g.";
+  const msg=local?"Robot "+focus+" uses its own observation and any public task variables. The other robots’ local observations are excluded.":"";
   const previous = prev.length > 1 ? prev.slice(0,-1).join(", ")+" and "+prev.at(-1) : prev[0];
   const prior=active?" The decoder also receives "+previous+" from this control step.":causal?" Robot 1 acts first, so there is no earlier action to condition on.":" All four actions can be produced in parallel.";
   const history=m.memory?" The "+m.memory+" carries information from earlier control steps in each robot’s own state.":"";
-  $("desc").textContent=msg+history+prior;
+  $("robot-context").textContent=(msg+history+prior).trim();
 }
 function drawValue(){
   const on=m.objective==="ppo";

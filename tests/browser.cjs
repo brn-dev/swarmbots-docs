@@ -162,10 +162,10 @@ async function check(browser, viewport) {
   const example = page.locator("#robot-policy math:visible");
   await page.locator(".pick button").first().click();
   assert.match(await page.locator("#desc").innerText(), /no earlier action/);
-  assert.match(await example.textContent(), /a1.*∣o\)$/);
+  assert.match(await example.textContent(), /a1.*∣𝐎\)$/);
   await page.locator(".pick button").nth(2).click();
   assert.match(await page.locator("#desc").innerText(), /a₁ and a₂/);
-  assert.match(await example.textContent(), /a3.*∣o,a1,a2\)$/);
+  assert.match(await example.textContent(), /a3.*∣𝐎,a1,a2\)$/);
   if (await page.locator("#size").isVisible()) {
     const count = await page.locator("#architecture-count").innerText();
     await page.locator("#size").selectOption("2.5M");
@@ -227,13 +227,17 @@ async function check(browser, viewport) {
   assert.equal(await page.locator("#model").inputValue(), "mat_qcx");
   await page.locator("#model").selectOption("mat_ind");
   assert.equal(new URL(page.url()).hash, "#factorization");
-  assert.match(await example.textContent(), /a3.*∣o\)$/);
+  assert.match(await example.textContent(), /a3.*∣𝐎\)$/);
   await page.keyboard.press("/");
   await search.fill("TMASAC training losses");
   await page.locator('#matches a[href="/methods/?variant=tmasac#losses"]').click();
   await page.waitForURL(url => url.hash === "#losses");
   assert.equal(await page.locator("#model").inputValue(), "tmasac");
   const losses = page.locator(".loss-guide");
+  assert(await page.evaluate(async () => {
+    await document.fonts.ready;
+    return [...document.fonts].some(face => face.family.includes("Latin Modern Math") && face.status === "loaded");
+  }), "The self-hosted math font failed to load");
   await losses.getByText("Prediction errors by target group").click();
   assert(await losses.locator("math mtable").isVisible());
   const models = JSON.parse(await page.locator("#model-data").textContent());
@@ -243,23 +247,29 @@ async function check(browser, viewport) {
     if (await page.locator("#model").inputValue() !== model.key)
       await page.locator("#model").selectOption(model.key);
     assert.equal(new URL(page.url()).hash, "#losses");
-    const policy = page.locator(".policy-guide math:visible");
+    const policy = page.locator(".policy-guide .equations math:visible");
     const joint = await policy.textContent();
     const method = model.key.split("__")[0];
     const local = ["mappo", "mat_dec", "maddpg", "matd3", "masac", "tmatd3_dec", "tmasac_dec"].includes(method);
     const causal = ["mat_orig", "mat_qcx"].includes(method);
     const deterministic = ["maddpg", "matd3", "tmatd3", "tmatd3_dec"].includes(method);
     assert.equal(joint.includes("oi,g"), local, model.key);
-    assert.equal(joint.includes("a<i"), causal, model.key);
+    assert.equal(joint.includes("𝐎"), !deterministic || !local, model.key);
+    assert.ok(joint.includes("𝐚"), model.key);
+    assert.equal(joint.includes("𝐚<i"), causal, model.key);
     assert.equal(joint.includes("∏"), !deterministic, model.key);
     assert.equal(joint.includes("μ"), deterministic, model.key);
     assert.equal(await page.locator("#policy-memory").isVisible(), Boolean(model.memory), model.key);
     const robot = await example.textContent();
+    assert.equal(robot.includes("𝐎"), !local, model.key);
     assert.equal(robot.includes("o3,g"), local, model.key);
     assert.equal(robot.includes("a1,a2"), causal, model.key);
     assert.equal(robot.includes("μ"), deterministic, model.key);
     assert.equal(await page.innerText("#loss-preset"), model.family + " · " + model.label);
-    const equations = (await losses.locator("math:visible").allTextContents()).join(" ");
+    const equations = (await losses.locator(".equations math:visible").allTextContents()).join(" ");
+    if (model.objective === "sac") {
+      assert(equations.includes(local ? "ai∣oi,g" : "ai∣𝐎"), model.key);
+    }
     assert(equations.includes("Lπ"), model.key);
     assert.equal(equations.includes("LNOP"), !model.noNop, model.key);
     assert.equal(equations.includes("Lα"), model.objective === "sac", model.key);

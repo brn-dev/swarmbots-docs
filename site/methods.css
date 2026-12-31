@@ -1,3 +1,10 @@
+@font-face {
+  font-family:"Latin Modern Math";
+  src:url("/fonts/latinmodern-math.woff2") format("woff2");
+  font-display:swap;
+}
+math {font-family:"Latin Modern Math","Cambria Math","STIX Two Math",math}
+math[display="inline"] {font-size:1.04em}
 .selectors {display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.65fr) minmax(0,1.15fr); gap:14px; margin:18px 0 22px}
 .selectors label {display:block; font-size:13px; font-weight:600; color:var(--text); min-width:0}
 select {width:100%; min-width:0; display:block; font:600 15px "Segoe UI",sans-serif; border-radius:7px; color:var(--ink); margin-top:5px; background:#fff; border:1px solid #b5c9c4; padding:10px 24px 10px 10px; text-overflow:ellipsis; cursor:pointer}
@@ -12,12 +19,12 @@ select {width:100%; min-width:0; display:block; font:600 15px "Segoe UI",sans-se
 #papers a {font-weight:550}
 #papers .method-notes {font-weight:650}
 article h2 {margin-top:30px;font-size:23px}
-#robot-policy {font-size:18px; margin-bottom:8px}
+#robot-policy {font-size:clamp(18px,2.4vw,20px); margin-bottom:10px}
 #policy-preset, #loss-model {color:var(--teal-dark); font-size:15px; font-weight:600; margin:-6px 0 16px}
 .loss-guide h3 {font-size:18px; margin:22px 0 8px}
-.equations {margin:14px 0 18px; padding:14px 10px; border-left:3px solid var(--cyan); background:#effafa; border-radius:0 7px 7px 0; overflow-x:auto; font-size:clamp(16px,2.4vw,19px)}
-.equations math {width:max-content; margin-inline:auto; font-family:"Cambria Math", "STIX Two Math", math}
-.equations :is(math,div) + :is(math,div) {margin-top:12px}
+.equations {margin:14px 0 18px; padding:16px 10px; border-left:3px solid var(--cyan); background:#effafa; border-radius:0 7px 7px 0; overflow-x:auto; font-size:clamp(17px,4.8vw,21px)}
+.equations math {width:max-content; margin-inline:auto}
+.equations > :not([hidden]) ~ :not([hidden]) {margin-top:16px}
 .loss-guide details {border-block:1px solid var(--line); padding-inline:2px}
 .loss-guide summary {color:var(--teal-dark); font-size:15px; font-weight:600; cursor:pointer; padding:12px 0}
 .loss-guide details :is(p,ul) {font-size:15px}
@@ -56,7 +63,7 @@ figcaption {line-height:1.55; background:#effafa; color:#264946; font-size:14px;
 #toc .guide {margin-top:24px}
 dl {display:grid;grid-template-columns:26px 1fr;gap:12px 4px; font-size:13px; line-height:1.38; color:var(--sub); margin-left:12px}
 dd {margin:0}
-dt {color:var(--ink); font:italic 18px Georgia,serif}
+dt {color:var(--ink); font-size:16px}
 .related {display:grid; grid-template-columns:minmax(125px,29%) 1fr; width:100%; text-align:left; color:var(--text); align-items:baseline; gap:14px; padding:14px 0; border-top:1px solid var(--line);font-size:15px; line-height:1.5}
 .related b {color:var(--teal)}
 .related:hover b {text-decoration:underline;text-underline-offset:.2em}

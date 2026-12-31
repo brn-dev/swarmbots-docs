@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import tomllib
 import xml.etree.ElementTree as ET
+from functools import partial
 from html import escape
 from html.parser import HTMLParser
 from pathlib import Path
@@ -287,9 +288,9 @@ def publish_layers(source: Path, target: Path, models: list[dict], *, required: 
     return layers
 
 
-def equation(source: str) -> Markup:
-    """Render the equations in the methods template as native, selectable MathML."""
-    return Markup(convert(source.strip(), display="block"))
+def equation(source: str, display: str = "block") -> Markup:
+    """Render trusted template expressions as selectable MathML."""
+    return Markup(convert(source.strip(), display=display))
 
 
 def build(root: Path, *, require_diagrams: bool = False) -> None:
@@ -304,8 +305,10 @@ def build(root: Path, *, require_diagrams: bool = False) -> None:
         lstrip_blocks=True,
     )
     templates.filters["equation"] = equation
+    templates.globals["math"] = partial(equation, display="inline")
     template = templates.get_template("page.html")
     SITE.mkdir(exist_ok=True)
+    shutil.copytree(theme / "fonts", SITE / "fonts", dirs_exist_ok=True)
     (SITE / "assets").mkdir(exist_ok=True)
     for name in ("wall.gif", "find-opening.gif"):
         shutil.copyfile(root / "docs" / "assets" / name, SITE / "assets" / name)
