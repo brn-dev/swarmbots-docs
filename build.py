@@ -327,6 +327,7 @@ def build(root: Path, *, require_diagrams: bool = False) -> None:
                 ("architecture", "Full architecture"),
                 ("layers", "Layers and parameters"),
                 ("execution", "Action selection"),
+                ("factorization", "Policy factorization"),
                 ("training", "Critic and objective"),
                 ("losses", "Training losses"),
                 ("prediction", "Prediction"),
@@ -376,8 +377,24 @@ def build(root: Path, *, require_diagrams: bool = False) -> None:
                 )
             )
             indexed_families = set()
+            indexed_actors = set()
             for model in models:
                 family = model["family"]
+                actor = model["actor"]
+                if (family, actor) not in indexed_actors:
+                    indexed_actors.add((family, actor))
+                    sections.append(dict(
+                        url=path + "?variant=" + model["key"] + "#factorization",
+                        guide=title,
+                        title=f"{family} · {model['label']} policy factorization",
+                        text={
+                            "local": "Decentralized actor with local observations and public task variables.",
+                            "joint": "Joint observations and conditionally independent actions.",
+                            "attention": "Self-attention over public observations and parallel action selection.",
+                            "qcx": "Autoregressive joint policy conditioned on earlier actions in robot slot order.",
+                            "original": "Autoregressive joint policy with a shifted action sequence.",
+                        }[actor],
+                    ))
                 if family not in indexed_families:
                     indexed_families.add(family)
                     sections.append(dict(

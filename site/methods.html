@@ -97,10 +97,24 @@
      <button type="button" aria-pressed="false">1</button><button type="button" aria-pressed="false">2</button><button type="button" aria-pressed="true">3</button><button type="button" aria-pressed="false">4</button>
     </div></div>
     <div class="graph" id="actor" aria-hidden="true"></div>
-    <figcaption id="desc" aria-live="polite"></figcaption>
+    <figcaption aria-live="polite">
+     <div id="robot-policy">
+      {% for i in range(1, 5) %}
+      <div data-robot="{{ i }}" hidden>
+       <div data-policy="local">{% filter equation %}a_{{ i }} \;∼\; \pi_\theta(\cdot\mid o_{{ i }},g){% endfilter %}</div>
+       <div data-policy="parallel">{% filter equation %}a_{{ i }} \;∼\; \pi_{\theta,{{ i }}}(\cdot\mid o){% endfilter %}</div>
+       <div data-policy="causal">{% filter equation %}a_{{ i }} \;∼\; \pi_{\theta,{{ i }}}(\cdot\mid o{% for j in range(1, i) %},a_{{ j }}{% endfor %}){% endfilter %}</div>
+       <div data-policy="local-map">{% filter equation %}a_{{ i }} = \mu_\theta(o_{{ i }},g){% endfilter %}</div>
+       <div data-policy="joint-map">{% filter equation %}a_{{ i }} = \mu_{\theta,{{ i }}}(o){% endfilter %}</div>
+      </div>
+      {% endfor %}
+     </div>
+     <span id="desc"></span>
+    </figcaption>
    </figure>
    <p id="actor-text"></p>
   </section>
+  {% include "factorization.html" %}
   <section>
    <h2 id="training">Critic and training objective</h2>
    <figure class="frame second">

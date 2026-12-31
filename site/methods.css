@@ -12,7 +12,8 @@ select {width:100%; min-width:0; display:block; font:600 15px "Segoe UI",sans-se
 #papers a {font-weight:550}
 #papers .method-notes {font-weight:650}
 article h2 {margin-top:30px;font-size:23px}
-#loss-model {color:var(--teal-dark); font-size:15px; font-weight:600; margin:-6px 0 16px}
+#robot-policy {font-size:18px; margin-bottom:8px}
+#policy-preset, #loss-model {color:var(--teal-dark); font-size:15px; font-weight:600; margin:-6px 0 16px}
 .loss-guide h3 {font-size:18px; margin:22px 0 8px}
 .equations {margin:14px 0 18px; padding:14px 10px; border-left:3px solid var(--cyan); background:#effafa; border-radius:0 7px 7px 0; overflow-x:auto; font-size:clamp(16px,2.4vw,19px)}
 .equations math {width:max-content; margin-inline:auto; font-family:"Cambria Math", "STIX Two Math", math}

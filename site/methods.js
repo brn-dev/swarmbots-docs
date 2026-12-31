@@ -16,7 +16,7 @@ const intro = {
 const decoding = {
   local:"The same multilayer perceptron processes each robot’s inputs separately. Other robots can influence those inputs through their effects on the environment, but the policy has no direct access to their local observations.",
   joint:"The encoder concatenates the observations in all robot slots, including padding, with the public task variables. Its input width therefore depends on the number of slots. Swapping two robots between slots can change how the encoder processes their observations. A shared head maps each output slot to an action distribution.",
-  attention:"Self-attention combines observations across active robots to produce one feature vector per robot. A shared action head processes these vectors in parallel. Each action can depend on observations from the whole swarm without depending on another robot’s sampled action.",
+  attention:"Self-attention combines observations across active robots to produce one feature vector per robot. A shared action head processes these vectors in parallel.",
   original:"The decoder shifts the action sequence by one position and inserts a zero token at the start. A causal mask restricts attention to earlier actions in the sequence. Observation features query the resulting representation. Once decoding is complete, the simulator applies all actions together.",
   qcx:"The query/context decoder (QCX) pairs each earlier action with the features of the robot that took it. The current robot queries these pairs, then attends to the public features of all active robots. The first robot has no earlier action to query. The simulator applies all actions together once decoding is complete."
 };
@@ -78,8 +78,14 @@ function arrow(x,y,x2,y2,kind="on"){
 function graph(target,width,height,svg){
   $(target).innerHTML='<svg viewBox="0 0 '+width+' '+height+'" xmlns="http://www.w3.org/2000/svg">'+svg+'</svg>';
 }
+function policyForm(model) {
+  const local = model.actor === "local";
+  if (["ddpg", "td3"].includes(model.objective)) return local ? "local-map" : "joint-map";
+  if (["qcx", "original"].includes(model.actor)) return "causal";
+  return local ? "local" : "parallel";
+}
 function drawActor(){
-  const local=m.actor==="local", causal=m.actor==="qcx" || m.actor==="original";
+  const local=m.actor==="local", causal=policyForm(m)==="causal";
   const mobile=$("actor").clientWidth < 610;
   const [encoder,extra]=actorEncoder(m);
   const decoder=m.actor==="qcx"?"QCX decoder":m.actor==="original"?"MAT decoder":"Action head";
@@ -115,7 +121,10 @@ function drawActor(){
     }
     graph("actor",316,295,svg);
   }
-  const msg=local?"Robot "+focus+" uses its own observation o"+idx+" and any public task variables g. The other robots’ local observations are excluded.":"All four robots’ public observations and any shared task variables g can influence "+name+".";
+  for (const example of document.querySelectorAll("[data-robot]")) {
+    example.hidden = Number(example.dataset.robot) !== focus;
+  }
+  const msg=local?"Robot "+focus+" uses its own observation o"+idx+" and any public task variables g. The other robots’ local observations are excluded.":"The joint input o includes all four robots’ public observations and any shared task variables g.";
   const previous = prev.length > 1 ? prev.slice(0,-1).join(", ")+" and "+prev.at(-1) : prev[0];
   const prior=active?" The decoder also receives "+previous+" from this control step.":causal?" Robot 1 acts first, so there is no earlier action to condition on.":" All four actions can be produced in parallel.";
   const history=m.memory?" The "+m.memory+" carries information from earlier control steps in each robot’s own state.":"";
@@ -184,18 +193,25 @@ function syncSelection(key) {
   const url = new URL(location.href);
   url.searchParams.set("variant", key);
   if ($("size").value) url.searchParams.set("size", $("size").value);
-  if (!["#losses", "#prediction"].includes(url.hash)) {
+  if (!["#execution", "#factorization", "#losses", "#prediction"].includes(url.hash)) {
     url.hash = $("overview").hidden ? "layers" : "architecture";
   }
   history.replaceState(null, "", url);
 }
-function showLosses(model) {
+function showEquations(model) {
+  const form = policyForm(model);
+  const preset = model.family + " · " + model.label;
+  $("policy-preset").textContent = preset;
+  $("policy-memory").hidden = !model.memory;
+  for (const part of document.querySelectorAll("[data-policy]")) {
+    part.hidden = !part.dataset.policy.split(" ").includes(form);
+  }
   const terms = new Set([model.objective, model.noNop ? "no-nop" : "nop"]);
   if (model.objective === "ppo") terms.add(model.family === "PPO" ? "joint" : "per-robot");
   else terms.add("replay");
-  if (["qcx", "original"].includes(model.actor)) terms.add("causal");
+  if (form === "causal") terms.add("causal");
   if (model.memory) terms.add("recurrent");
-  $("loss-preset").textContent = model.family + " · " + model.label;
+  $("loss-preset").textContent = preset;
   for (const part of document.querySelectorAll("[data-loss]")) {
     part.hidden = !part.dataset.loss.split(" ").some(term => terms.has(term));
   }
@@ -214,7 +230,7 @@ function selectModel(key, syncUrl=true){
   }
   const on=m.objective==="ppo";
   const shared=m.shared&&m.family!=="PPO";
-  showLosses(m);
+  showEquations(m);
   $("actor-text").textContent=decoding[m.actor]+(m.actor==="qcx"?(m.memory?" The recurrent preset has one QCX block.":" The feed-forward preset has two QCX blocks."):"");
   let crit={joint:"The value head combines the shared public features with privileged inputs.",set:"The critic pools messages from the active robots and combines the pooled message with each robot’s own features.",gated:"A learned gate in the critic encoder determines which features of the pooled message each robot receives. The final value heads use ungated Deep Set interactions.",attention:"Attention allows each robot’s critic features to depend on the other active robots. A Deep Set readout pools the resulting features.",original:"The critic predicts a value for each robot token and averages these predictions to estimate team value."}[m.critic];
   if(shared) crit+=" The actor encoder supplies the public features. The private critic branch also receives public task variables and privileged fields.";
