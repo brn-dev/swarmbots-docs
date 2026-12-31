@@ -7,7 +7,10 @@ select {width:100%; min-width:0; display:block; font:600 15px "Segoe UI",sans-se
 .diagram-views {display:flex; gap:22px}
 .diagram-views a {font-weight:600; padding:7px 0 10px; font-size:15px; color:var(--sub); border-bottom:3px solid transparent; scroll-margin-top:155px}
 .diagram-views a:hover,.diagram-views a[aria-current=true] {color:var(--teal-dark); border-bottom-color:var(--cyan)}
-#lead {font-size:17px}
+#lead {font-size:17px; margin-bottom:10px}
+#papers {display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 14px; color:var(--sub); font-size:14px; margin:0 0 18px}
+#papers a {font-weight:550}
+#papers .method-notes {font-weight:650}
 article h2 {margin-top:30px;font-size:23px}
 .frame {margin:0 0 17px; border:1px solid #cfdfda; border-radius:12px; overflow:hidden; background:#fcfdfc}
 .tools {padding:10px 18px; border-bottom:1px solid var(--line); background:white; font-size:14px; font-weight:600; justify-content:space-between}

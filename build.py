@@ -25,6 +25,7 @@ SITE = ROOT / "_site"
 ORIGIN = "https://docs.swarmbots.dev"
 REPO = "https://github.com/brn-dev/swarmbots"
 METHODS = "site/methods.html"
+REFERENCES = "docs/references.md"
 SCALES = ("2.5M", "5M-2L", "5M-3L", "10M-3L", "10M-4L", "10M-5L")
 
 # Keep the publishing list explicit. A local checkout may also contain generated reports.
@@ -51,7 +52,7 @@ GROUPS = {
         "docs/policy_parameters/README.md": "Policy parameters",
         "docs/policy_parameters/model_scale.md": "Model scales",
         "docs/policy_parameters/diagrams/README.md": "Policy diagrams",
-        "docs/references.md": "References",
+        REFERENCES: "Related papers and references",
     },
 }
 
@@ -72,6 +73,36 @@ PAGES = [
     for file, label in guides.items()
 ]
 LINKS = {p["file"]: p["url"] for p in PAGES}
+
+
+def method_papers(root: Path, models: list[dict]) -> dict[str, list[dict]]:
+    """Reuse the guide's Markdown link definitions for the diagrams' author–year citations."""
+    keys = {
+        "PPO": ("ppo",),
+        "MAPPO": ("mappo", "ppo", "deepsets"),
+        "MAT": ("mat", "swarmbots_thesis", "ppo"),
+        "MADDPG": ("lowe2017multiagent", "lillicrap2016continuous"),
+        "MATD3": ("ackermann2019reducing", "fujimoto2018addressing"),
+        "MASAC": ("sac", "sacapps", "deepsets"),
+        "TMATD3": ("fujimoto2018addressing", "ackermann2019reducing", "swarmbots_thesis"),
+        "TMASAC": ("swarmbots_thesis", "sac", "sacapps", "mat"),
+        "LSTM": ("lstm",),
+        "sLSTM": ("xlstm",),
+    }
+    env = {}
+    MarkdownIt().parse((root / REFERENCES).read_text(encoding="utf-8"), env)
+    citations = {}
+    for model in models:
+        for group in (model["family"], model.get("memory")):
+            if not group or group in citations:
+                continue
+            citations[group] = []
+            for key in keys[group]:
+                link = env.get("references", {}).get(key.upper())
+                if not link or not link["title"] or not link["href"].startswith("https://"):
+                    raise ValueError(f"{REFERENCES}: expected an HTTPS link and citation label for [{key}]")
+                citations[group].append(link)
+    return citations
 
 
 def resolve_link(href: str, file: str, root: Path, revision: str) -> str:
@@ -297,6 +328,7 @@ def build(root: Path, *, require_diagrams: bool = False) -> None:
         html = template.render(
             page=page,
             models=models if page["file"] == METHODS else None,
+            papers=method_papers(root, models) if page["file"] == METHODS else None,
             layers=layers,
             pages=PAGES,
             groups=GROUPS,

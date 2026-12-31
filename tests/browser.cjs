@@ -41,6 +41,21 @@ async function check(browser, viewport) {
   await checkLayout("/methods/");
   await page.locator("#architecture-graph svg").waitFor();
   assert.equal(await page.locator("#model").inputValue(), "mat_qcx");
+  const papers = page.locator("#papers");
+  const notes = papers.locator(".method-notes:visible");
+  assert(await papers.getByRole("link", {name:"Wen et al. (2022)"}).isVisible());
+  assert.equal(await notes.getAttribute("href"), "/references/#mat");
+  await page.locator("#family").selectOption("MAPPO");
+  const mappoPaper = papers.getByRole("link", {name:"Yu et al. (2022)"});
+  const paperUrl = await mappoPaper.getAttribute("href");
+  assert.match(paperUrl, /^https:\/\/proceedings.neurips.cc\//);
+  assert.equal(await papers.getByRole("link", {name:"Wen et al. (2022)"}).count(), 0);
+  await notes.click();
+  await checkLayout("/references/");
+  assert.equal(new URL(page.url()).hash, "#mappo");
+  assert.equal(await page.locator("#mappo + p a").getAttribute("href"), paperUrl);
+  await page.goBack();
+  await checkLayout("/methods/");
   await page.goBack();
   await checkLayout("/");
   for (const path of ["/api/", "/examples/", "/installation/"]) {
@@ -95,6 +110,7 @@ async function check(browser, viewport) {
   }
   assert.match(await diagram.textContent(), /Steps 2 and 3/);
   await checkMemory("sLSTM", false);
+  assert(await papers.getByRole("link", {name:"Beck et al. (2024)"}).isVisible());
   assert.equal(await page.locator('#toc a[href="#architecture"]').count(), 1);
   await page.locator("#expand").click();
   const viewer = page.locator("#architecture-view[open]");
@@ -111,7 +127,10 @@ async function check(browser, viewport) {
   await viewer.waitFor({state:"hidden"});
   await page.locator("#model").selectOption("tmasac__lstm");
   await checkMemory("LSTM", false);
+  assert(await papers.getByRole("link", {name:/Hochreiter/}).isVisible());
+  assert.equal(await papers.getByRole("link", {name:"Beck et al. (2024)"}).count(), 0);
   await page.locator("#model").selectOption("tmasac__shared");
+  assert.equal(await papers.getByRole("link", {name:/Hochreiter/}).count(), 0);
   assert.match(await diagram.textContent(), /Shared encoder/);
   assert.match(await diagram.textContent(), /Two Q heads/);
   assert.match(await diagram.textContent(), /Actor update only/);
@@ -150,6 +169,7 @@ async function check(browser, viewport) {
     assert.notEqual(await page.locator("#architecture-count").innerText(), count);
     await page.locator("#layers").click();
     await checkLayout("/methods/");
+    assert.equal(await notes.getAttribute("href"), "/references/#mat");
     const layers = page.locator("#layer-image");
     await layers.waitFor();
     await layers.evaluate(img => img.decode());

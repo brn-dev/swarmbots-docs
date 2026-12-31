@@ -196,6 +196,9 @@ function selectModel(key, syncUrl=true){
   $("model").disabled=$("model").options.length===1;
   $("key").textContent=key;
   $("lead").textContent=intro[m.family];
+  for (const link of $("papers").querySelectorAll("[data-source]")) {
+    link.hidden = link.dataset.source !== m.family && link.dataset.source !== m.memory;
+  }
   const on=m.objective==="ppo";
   const shared=m.shared&&m.family!=="PPO";
   const causal=["qcx","original"].includes(m.actor);
@@ -246,6 +249,7 @@ function restoreView() {
   $("architecture").setAttribute("aria-current", String(!layers));
   $("layers").setAttribute("aria-current", String(layers));
   $("overview").hidden = layers;
+  $("lead").hidden = layers;
   $("layer-view").hidden = !layers;
   if (key !== m?.key) selectModel(key, false);
   else draw();

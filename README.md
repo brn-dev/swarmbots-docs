@@ -6,6 +6,8 @@ The site renders the guides, examples and installation instructions from [brn-de
 
 The [methods guide](https://docs.swarmbots.dev/methods/) has two views for the selected preset. [Architecture](https://docs.swarmbots.dev/methods/?variant=tmasac#architecture) shows how the actor, critic and next-observation predictor use each encoder. [Layers and parameters](https://docs.swarmbots.dev/methods/?variant=tmasac&size=5M-2L#layers) gives layer dimensions and measured parameter counts for the selected model size on WallEasy. The preset catalog in `site/methods.json` supplies the model selector and search links.
 
+The [references page](https://docs.swarmbots.dev/references/) explains the relationship between each paper and SwarmBots. The methods guide uses the same Markdown link definitions in `docs/references.md`. Each definition uses the BibTeX key as its label and the short author–year citation as its title. The mapping in `method_papers` in `build.py` selects sources by method family and recurrent cell. Method notes link to the matching family heading on the references page.
+
 ## Local preview
 
 Use Python 3.11 or later with a checkout of the benchmark. A preview of the guides and architecture view needs only the documentation dependencies. The build includes the layer diagrams when the benchmark checkout contains the generated catalog.
