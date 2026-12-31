@@ -10,7 +10,7 @@ The [references page](https://docs.swarmbots.dev/references/) explains the relat
 
 The [policy factorization](https://docs.swarmbots.dev/methods/?variant=mat_qcx#factorization) and [training losses](https://docs.swarmbots.dev/methods/?variant=mat_qcx#losses) follow the selected preset. The builder converts the LaTeX equations in `site/methods.html`, `site/factorization.html` and `site/losses.html` to native MathML. The action diagram shows the conditional distribution or deterministic action for the selected robot.
 
-The methods page serves [Latin Modern Math](site/fonts/README.md) locally for inline symbols and displayed formulas. Bold **o** and **a** denote the joint public observation and joint action. Per-robot terms carry a robot index. The formulas and notation key use the same MathML renderer.
+The methods page serves [Latin Modern Math](site/fonts/README.md) locally for inline symbols and displayed formulas. Bold **o** and **a** denote the joint public observation and joint action. In the training equations, the robot index precedes the time index. A tilde marks an action sampled from the current policy during a SAC update. The action diagram and policy factorization omit the time index because they describe a single step.
 
 ## Local preview
 

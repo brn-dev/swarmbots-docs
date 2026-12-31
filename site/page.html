@@ -90,13 +90,16 @@
       {% if models %}
       <h2 class="guide">Notation</h2>
       <dl>
-        <dt>{{ math('\\mathbf{o}') }}</dt><dd>Joint public observation</dd>
-        <dt>{{ math('o_i') }}</dt><dd>Local observation of robot {{ math('i') }}</dd>
-        <dt>{{ math('g') }}</dt><dd>Public task variables, if present</dd>
-        <dt>{{ math('\\mathbf{a}') }}</dt><dd>Joint action</dd>
-        <dt>{{ math('a_i') }}</dt><dd>Action of robot {{ math('i') }}</dd>
-        <dt>{{ math('V') }}</dt><dd>Team state value</dd>
-        <dt>{{ math('Q') }}</dt><dd>Team action value</dd>
+        <dt>{{ math('t') }}</dt><dd>Control step</dd>
+        <dt>{{ math('\\mathbf{o}_t') }}</dt><dd>Joint public observation</dd>
+        <dt>{{ math('o_{i,t}') }}</dt><dd>Local observation of robot {{ math('i') }}</dd>
+        <dt>{{ math('g_t') }}</dt><dd>Public task variables, if present</dd>
+        <dt>{{ math('\\mathbf{a}_t') }}</dt><dd>Recorded joint action</dd>
+        <dt>{{ math('a_{i,t}') }}</dt><dd>Recorded action of robot {{ math('i') }}</dd>
+        <dt data-loss="ppo">{{ math('V_t') }}</dt><dd data-loss="ppo">Team state value</dd>
+        <dt data-loss="replay">{{ math('\\mathbf{x}_t') }}</dt><dd data-loss="replay">Critic inputs</dd>
+        <dt data-loss="sac">{{ math('\\tilde{\\mathbf{a}}_t') }}</dt><dd data-loss="sac">Sample from the current policy</dd>
+        <dt data-loss="replay">{{ math('\\overline{Q}_j') }}</dt><dd data-loss="replay">Target critic {{ math('j') }}</dd>
       </dl>
       {% endif %}
     </nav>

@@ -1,7 +1,8 @@
 <section class="policy-guide" aria-labelledby="factorization">
  <h2 id="factorization">Policy factorization</h2>
  <p id="policy-preset"></p>
- <p>Let {{ math('I') }} be the set of active robots. The joint action {{ math('\\mathbf{a}') }} contains one action vector {{ math('a_{i}') }} per active robot. The joint public observation {{ math('\\mathbf{o}') }} includes the local observations {{ math('o_{i}') }}, the active mask and any public task variables {{ math('g') }}.<span id="policy-memory"> Each distribution also conditions on the actor’s recurrent state at the start of the step, omitted from the notation.</span></p>
+ <p>The action diagram and factorization describe a single control step, so they omit the time index {{ math('t') }}. The index {{ math('i') }} identifies a robot in the active set {{ math('I') }}.</p>
+ <p>The joint action {{ math('\\mathbf{a}') }} contains one action vector {{ math('a_i') }} per active robot. The joint public observation {{ math('\\mathbf{o}') }} includes the local observations {{ math('o_i') }}, the active mask and any public task variables {{ math('g') }}.<span id="policy-memory"> Each distribution also conditions on the actor’s recurrent state at the start of the step, omitted from the notation.</span></p>
  <div data-policy="local">
   <div class="equations">{% filter equation %}\pi_\theta(\mathbf{a}\mid\mathbf{o}) = \prod_{i\in I}\pi_\theta(a_i\mid o_i,g){% endfilter %}</div>
   <p>All robots use the same local policy with parameters {{ math('\\theta') }}. Each robot’s distribution depends only on its own observation and the public task variables. Given these inputs, the robots sample independently.</p>

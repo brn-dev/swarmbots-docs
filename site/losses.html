@@ -3,49 +3,49 @@
  <p id="loss-model"><span id="loss-preset"></span> · Preset defaults</p>
  <div data-loss="ppo">
   <h3>Policy and entropy</h3>
-  <p>For each active robot {{ math('i') }}, {{ math('\\log\\,\\pi_i') }} is the log probability of its recorded action under the current policy. The superscript “old” denotes the policy that collected the rollout. <span data-loss="causal">Both probabilities condition on the earlier recorded actions in the same step. </span>The joint likelihood ratio multiplies the individual ratios.</p>
+  <p>The current policy assigns log probability {{ math('\\log\\,\\pi_{i,t}') }} to the action {{ math('a_{i,t}') }} recorded for robot {{ math('i') }} at step {{ math('t') }}. The superscript “old” denotes the policy that collected the rollout. <span data-loss="causal">Both policies condition on the earlier recorded actions in the same step. </span>The joint likelihood ratio is the product of the ratios for all robots active at that step.</p>
   <div class="equations">
-   {% filter equation %}\rho_i = \exp(\log\,\pi_i - \log\,\pi_i^{\mathrm{old}}){% endfilter %}
-   {% filter equation %}\rho_{\mathrm{J}} = \prod_i \rho_i{% endfilter %}
+   {% filter equation %}\rho_{i,t} = \exp(\log\,\pi_{i,t} - \log\,\pi_{i,t}^{\mathrm{old}}){% endfilter %}
+   {% filter equation %}\rho_{\mathrm{J},t} = \prod_i \rho_{i,t}{% endfilter %}
   </div>
-  <p>The learner standardizes the team advantage {{ math('A') }} over valid steps in the minibatch. For a likelihood ratio {{ math('u') }}, the policy objective takes the smaller of the clipped and unclipped products.</p>
+  <p>The learner standardizes the team advantage {{ math('A_t') }} over valid steps in the minibatch. For a likelihood ratio {{ math('u') }}, the policy objective takes the smaller of the clipped and unclipped products.</p>
   <div class="equations">
-   {% filter equation %}c(u) = \mathrm{clip}(u, 0.95, 1.05){% endfilter %}
-   {% filter equation %}S(u) = \min(u A, c(u) A){% endfilter %}
+   {% filter equation %}C(u) = \mathrm{clip}(u, 0.95, 1.05){% endfilter %}
+   {% filter equation %}S_t(u) = \min(u A_t, C(u) A_t){% endfilter %}
   </div>
   <div data-loss="joint">
    <p>Joint PPO clips the ratio once per team step. Both the policy loss and the entropy term average over valid team steps.</p>
    <div class="equations">
-    {% filter equation %}L_\pi = -\mathbb{E}[S(\rho_{\mathrm{J}})]{% endfilter %}
-    {% filter equation %}L_{\mathrm{ent}} = \mathbb{E}[\rho_{\mathrm{J}} \sum_i \log\,\pi_i]{% endfilter %}
+    {% filter equation %}L_\pi = -\mathbb{E}_t[S_t(\rho_{\mathrm{J},t})]{% endfilter %}
+    {% filter equation %}L_{\mathrm{ent}} = \mathbb{E}_t[\rho_{\mathrm{J},t} \sum_i \log\,\pi_{i,t}]{% endfilter %}
    </div>
   </div>
   <div data-loss="per-robot">
    <p>Each robot uses the same team advantage. The policy loss clips each robot’s ratio separately. Both means below weight each valid robot at each step equally, so a step with five active robots contributes five terms.</p>
    <div class="equations">
-    {% filter equation %}L_\pi = -\mathbb{E}_{t,i}[S(\rho_i)]{% endfilter %}
-    {% filter equation %}L_{\mathrm{ent}} = \mathbb{E}_{t,i}[\rho_{\mathrm{J}}\,\log\,\pi_i]{% endfilter %}
+    {% filter equation %}L_\pi = -\mathbb{E}_{t,i}[S_t(\rho_{i,t})]{% endfilter %}
+    {% filter equation %}L_{\mathrm{ent}} = \mathbb{E}_{t,i}[\rho_{\mathrm{J},t}\,\log\,\pi_{i,t}]{% endfilter %}
    </div>
   </div>
   <p>The entropy term uses the <strong>unclipped joint ratio</strong>. Gradients pass through both this ratio and the log probability. Minimizing this term encourages higher entropy.</p>
 
   <h3>Team value and total loss</h3>
-  <p>The return target {{ math('R') }} equals the old value plus the advantage <em>before</em> standardization. PopArt applies the same normalization {{ math('N') }} to the prediction and target. The value loss counts each valid team step once.</p>
+  <p>The return target {{ math('R_t') }} equals the rollout value plus the advantage <em>before</em> standardization. PopArt applies the same normalization {{ math('N') }} to the current prediction {{ math('V_t') }} and target. The value loss counts each valid team step once.</p>
   <div class="equations">
-   {% filter equation %}L_V = \mathbb{E}[(N(V)-N(R))^2]{% endfilter %}
+   {% filter equation %}L_V = \mathbb{E}_t[(N(V_t)-N(R_t))^2]{% endfilter %}
    {% filter equation %}L_{\mathrm{PPO}} = L_\pi + 2 L_V + 0.001 L_{\mathrm{ent}}{% endfilter %}
    <div data-loss="nop">{% filter equation %}L = L_{\mathrm{PPO}} + 0.1 L_{\mathrm{NOP}}{% endfilter %}</div>
   </div>
   <p data-loss="no-nop">The optimizer minimizes the PPO loss alone in this preset.</p>
   <details>
    <summary>Advantage estimates and early stopping</summary>
-   <p>Generalized advantage estimation uses a discount of 0.99 and a trace parameter of 0.95. The return target uses the unstandardized advantage {{ math('G') }} and the value estimates from the rollout policy.</p>
+   <p>Generalized advantage estimation uses the rollout value estimates {{ math('V_t^{\\mathrm{old}}') }}, the team reward {{ math('r_t') }}, a discount {{ math('\\gamma = 0.99') }} and a trace parameter {{ math('\\lambda = 0.95') }}. The unstandardized advantage {{ math('G_t') }} enters the return target.</p>
    <div class="equations">
-    {% filter equation %}\delta_t = r_t + 0.99 V' - V_t{% endfilter %}
-    {% filter equation %}G_t = \delta_t + 0.99 \cdot 0.95\, c_t G_{t+1}{% endfilter %}
-    {% filter equation %}R_t = V_t + G_t{% endfilter %}
+    {% filter equation %}\delta_t = r_t + \gamma V_{t+1}^{\mathrm{old}} - V_t^{\mathrm{old}}{% endfilter %}
+    {% filter equation %}G_t = \delta_t + \gamma\lambda\, c_t G_{t+1}{% endfilter %}
+    {% filter equation %}R_t = V_t^{\mathrm{old}} + G_t{% endfilter %}
    </div>
-   <p>Here {{ math('r') }} is the team reward. The trace continues ({{ math('c_t=1') }}) only if the next step belongs to the same episode and rollout. The successor value {{ math('V\'') }} is zero on termination. A time limit uses the final observation before reset. A rollout cut within an episode uses the next observation.</p>
+   <p>The trace continues ({{ math('c_t=1') }}) only if the next step belongs to the same episode and rollout. The successor value {{ math('V_{t+1}^{\\mathrm{old}}') }} is zero on termination. A time limit uses the final observation before reset. A rollout cut within an episode uses the next observation.</p>
    <p>With PopArt disabled, the environment divides rewards by the running standard deviation of discounted returns. The learner then compares values and returns directly, with a default value coefficient of 0.5.</p>
    <p>The approximate KL divergence controls early stopping. A nonfinite estimate or one above 0.003 skips the proposed update and ends the optimization epochs for that rollout. The KL estimate contributes no term to the loss.</p>
   </details>
@@ -53,58 +53,61 @@
 
  <div data-loss="replay">
   <h3>Critic target</h3>
-  <p>The critic uses the recorded joint action and inputs {{ math('\\mathbf{x}') }}, including any privileged observations. <span data-policy="local local-map">Each robot’s actor uses only its local observation {{ math('o_i') }} and any public task variables {{ math('g') }} from the joint observation {{ math('\\mathbf{o}') }}.</span><span data-policy="parallel joint-map">The actor uses the joint public observation {{ math('\\mathbf{o}') }}.</span></p>
-  <p>A prime denotes the next step. For example, {{ math("\\mathbf{x}'") }} is the next critic input. The bar in {{ math('\\overline{Q}') }}<span data-loss="ddpg"> or {{ math('\\overline{\\mu}') }}</span> denotes a slowly updated target network.</p>
+  <p>The critic evaluates the recorded joint action {{ math('\\mathbf{a}_t') }} using the inputs {{ math('\\mathbf{x}_t') }} at step {{ math('t') }}, including any privileged observations. <span data-policy="local local-map">Robot {{ math('i') }} acts on its local observation {{ math('o_{i,t}') }} and any public task variables {{ math('g_t') }}.</span><span data-policy="parallel joint-map">The actor uses the joint public observation {{ math('\\mathbf{o}_t') }}.</span></p>
+  <p>The critic target uses the next step’s inputs {{ math('\\mathbf{x}_{t+1}') }}. The bar in {{ math('\\overline{Q}') }}<span data-loss="ddpg td3"> or {{ math('\\overline{\\mu}') }}</span> denotes a slowly updated target network.</p>
   <div data-loss="ddpg">
-   <p>The target actor supplies the next action. A single target critic estimates its value.</p>
+   <p>The target actor applies the local policy to each robot’s inputs at the next step. A single target critic estimates the value of the resulting joint action.</p>
    <div class="equations">
-    {% filter equation %}\mathbf{a}' = \overline{\mu}(\mathbf{o}'){% endfilter %}
-    {% filter equation %}z = \overline{Q}_1(\mathbf{x}',\mathbf{a}'){% endfilter %}
+    {% filter equation %}\mathbf{a}^{\mathrm{targ}}_{t+1} = \overline{\mu}(\mathbf{o}_{t+1}){% endfilter %}
+    {% filter equation %}z_{t+1} = \overline{Q}_1(\mathbf{x}_{t+1},\mathbf{a}^{\mathrm{targ}}_{t+1}){% endfilter %}
    </div>
   </div>
   <div data-loss="td3">
-   <p>The target action {{ math('\\mathbf{a}\'') }} comes from the target actor with Gaussian noise added in normalized action coordinates. The noise has standard deviation 0.2 and is clipped to ±0.5. The resulting action is clipped to its bounds. The smaller of the two target estimates supplies the bootstrap value.</p>
+   <p>The learner adds Gaussian noise to {{ math('\\overline{\\mu}(\\mathbf{o}_{t+1})') }} in normalized action coordinates. The noise has standard deviation 0.2 and is clipped to ±0.5. Clipping the resulting action to its bounds gives the target action {{ math('\\mathbf{a}^{\\mathrm{targ}}_{t+1}') }}. The smaller of the two target estimates supplies the bootstrap value.</p>
    <div class="equations">
-    {% filter equation %}z = \min\limits_{j=1,2}\,\overline{Q}_j(\mathbf{x}',\mathbf{a}'){% endfilter %}
+    {% filter equation %}z_{t+1} = \min\limits_{j=1,2}\,\overline{Q}_j(\mathbf{x}_{t+1},\mathbf{a}^{\mathrm{targ}}_{t+1}){% endfilter %}
    </div>
   </div>
   <div data-loss="sac">
-   <p>Each robot’s log probability is the sum over its action coordinates. The angle brackets in {{ math('\\langle\\log\\,\\pi\\rangle') }} denote the mean across the {{ math('n') }} active robots.</p>
+   <p>A tilde marks a joint action {{ math('\\tilde{\\mathbf{a}}_t') }} sampled from the current policy during an update. Each robot’s log probability sums over its action coordinates. Angle brackets denote the mean across the {{ math('n_t') }} robots active at step {{ math('t') }}.</p>
    <div class="equations">
-    <div data-policy="local">{% filter equation %}\langle\log\,\pi\rangle = \frac{1}{n}\sum_i \log\,\pi_\theta(a_i \mid o_i,g){% endfilter %}</div>
-    <div data-policy="parallel">{% filter equation %}\langle\log\,\pi\rangle = \frac{1}{n}\sum_i \log\,\pi_{\theta,i}(a_i \mid \mathbf{o}){% endfilter %}</div>
+    <div data-policy="local">{% filter equation %}\langle\log\,\pi\rangle_t = \frac{1}{n_t}\sum_i \log\,\pi_\theta(\tilde{a}_{i,t} \mid o_{i,t},g_t){% endfilter %}</div>
+    <div data-policy="parallel">{% filter equation %}\langle\log\,\pi\rangle_t = \frac{1}{n_t}\sum_i \log\,\pi_{\theta,i}(\tilde{a}_{i,t} \mid \mathbf{o}_t){% endfilter %}</div>
    </div>
-   <p>Given the next observation {{ math("\\mathbf{o}'") }} from replay, the current actor samples a new joint action {{ math("\\mathbf{a}'") }}. The target uses the mean log probability {{ math("\\langle\\log\\,\\pi\\rangle'") }} of that sample and the entropy temperature {{ math('\\alpha') }}.</p>
+   <p>Given the next observation {{ math('\\mathbf{o}_{t+1}') }} from replay, the current policy supplies {{ math('\\tilde{\\mathbf{a}}_{t+1}') }}. The mean log probability of this sample includes only robots active at {{ math('t+1') }}. The entropy temperature {{ math('\\alpha') }} sets the weight of this term.</p>
    <div class="equations">
-    {% filter equation %}z = \min\limits_{j=1,2}\,\overline{Q}_j(\mathbf{x}',\mathbf{a}') - \alpha\,\langle\log\,\pi\rangle'{% endfilter %}
+    <div class="equation-wrap">
+     {% filter equation %}z_{t+1} = \min\limits_{j=1,2}\,\overline{Q}_j(\mathbf{x}_{t+1},\tilde{\mathbf{a}}_{t+1}){% endfilter %}
+     {% filter equation %}-\,\alpha\,\langle\log\,\pi\rangle_{t+1}{% endfilter %}
+    </div>
    </div>
   </div>
-  <p>The learner divides the team reward by the running standard deviation of discounted returns to obtain {{ math('r') }}. The bootstrap indicator {{ math('b') }} is zero on termination and one otherwise. A time limit alone allows bootstrapping from the final observation before reset. The target {{ math('y') }} is held fixed during differentiation.</p>
+  <p>The learner divides the team reward by the running standard deviation of discounted returns to obtain {{ math('r_t') }}. The bootstrap indicator {{ math('b_t') }} is zero on termination and one otherwise. A time limit alone allows bootstrapping from the final observation before reset. The discount defaults to {{ math('\\gamma = 0.99') }}.</p>
   <div class="equations">
-   {% filter equation %}y = r + 0.99\, b\, z{% endfilter %}
+   {% filter equation %}y_t = r_t + \gamma\, b_t\, z_{t+1}{% endfilter %}
   </div>
 
   <h3>Critic loss</h3>
-  <p>The squared error uses the action {{ math('\\mathbf{a}_{\\mathrm{D}}') }} stored in replay. The learner averages it over learning steps and {{ math('K') }} critic heads <span data-loss="ddpg">({{ math('K=1') }})</span><span data-loss="td3 sac">({{ math('K=2') }})</span>.<span data-loss="recurrent"> Starting from a saved state, the actor processes 32 burn-in steps without gradients. The next 64 steps contribute to the main losses.</span></p>
+  <p>The critic loss compares the estimate for the recorded action {{ math('\\mathbf{a}_t') }} with the fixed target {{ math('y_t') }}. The learner averages the squared error over learning steps and {{ math('K') }} critic heads <span data-loss="ddpg">({{ math('K=1') }})</span><span data-loss="td3 sac">({{ math('K=2') }})</span>.<span data-loss="recurrent"> Starting from a saved state, the actor processes 32 burn-in steps without gradients. The next 64 steps contribute to the main losses.</span></p>
   <div class="equations">
-   {% filter equation %}L_Q = \frac{1}{K} \sum_{j=1}^{K} \mathbb{E}[(Q_j(\mathbf{x},\mathbf{a}_{\mathrm{D}})-y)^2]{% endfilter %}
+   {% filter equation %}L_Q = \frac{1}{K} \sum_{j=1}^{K} \mathbb{E}[(Q_j(\mathbf{x}_t,\mathbf{a}_t)-y_t)^2]{% endfilter %}
    <div data-loss="nop">{% filter equation %}L_{\mathrm{critic}} = L_Q + 0.1 L_{\mathrm{NOP}}{% endfilter %}</div>
   </div>
   <p data-loss="no-nop">The critic minimizes the mean squared error alone in this preset.</p>
 
   <div data-loss="ddpg td3">
    <h3>Actor loss</h3>
-   <p>The actor produces the current joint action {{ math('\\mu(\\mathbf{o})') }} without exploration noise. Its gradient passes through the first critic head and all active robots’ actions. The critic parameters stay fixed during this update.</p>
+   <p>The current actor computes {{ math('\\mu(\\mathbf{o}_t)') }} without exploration noise. Its gradient passes through the first critic head and all active robots’ actions. The critic parameters stay fixed during this update.</p>
    <div class="equations">
-    {% filter equation %}L_\pi = -\mathbb{E}[Q_1(\mathbf{x},\mu(\mathbf{o}))]{% endfilter %}
+    {% filter equation %}L_\pi = -\mathbb{E}[Q_1(\mathbf{x}_t,\mu(\mathbf{o}_t))]{% endfilter %}
    </div>
   </div>
   <div data-loss="sac">
    <h3>Actor and temperature losses</h3>
-   <p>The actor samples {{ math('\\mathbf{a}') }} from its current policy at the replayed observation. Its loss uses the smaller online Q estimate and holds {{ math('\\alpha') }} fixed. The temperature optimizer adjusts {{ math('\\log\\,\\alpha') }} separately, treating {{ math('\\langle\\log\\,\\pi\\rangle') }} as a constant.</p>
+   <p>The actor loss uses the sample {{ math('\\tilde{\\mathbf{a}}_t') }} at the replayed observation {{ math('\\mathbf{o}_t') }}. It takes the smaller online Q estimate and holds {{ math('\\alpha') }} fixed. The temperature optimizer adjusts {{ math('\\log\\,\\alpha') }} separately, treating {{ math('\\langle\\log\\,\\pi\\rangle_t') }} as a constant.</p>
    <div class="equations">
-    {% filter equation %}L_\pi = \mathbb{E}[\alpha\,\langle\log\,\pi\rangle - \min\limits_{j=1,2}\,Q_j(\mathbf{x},\mathbf{a})]{% endfilter %}
-    {% filter equation %}L_\alpha = -\mathbb{E}[\log(\alpha)\,(\langle\log\,\pi\rangle + H_*)]{% endfilter %}
+    {% filter equation %}L_\pi = \mathbb{E}[\alpha\,\langle\log\,\pi\rangle_t - \min\limits_{j=1,2}\,Q_j(\mathbf{x}_t,\tilde{\mathbf{a}}_t)]{% endfilter %}
+    {% filter equation %}L_\alpha = -\mathbb{E}[\log(\alpha)\,(\langle\log\,\pi\rangle_t + H_*)]{% endfilter %}
    </div>
    <p>The temperature starts at 0.05. The target entropy {{ math('H_{*}') }} is −0.1 times the action dimension of one robot. Averaging over robots keeps the target independent of swarm size.</p>
   </div>
@@ -113,13 +116,18 @@
 
 <section class="loss-guide" aria-labelledby="prediction">
  <h2 id="prediction">Next-observation prediction (NOP)</h2>
- <p id="nop"></p>
+ <p data-loss="no-nop">This preset disables next-observation prediction (NOP) and preserves the actor and critic architectures.</p>
  <div data-loss="nop">
+  <p id="nop">The predictor estimates changes in public observations and values of binary flags for steps {{ math('t+1') }} through {{ math('t+3') }}.
+   <span data-loss="nop-encoder">The transition model starts from projected encoder features and processes one recorded joint action per step, beginning with {{ math('\\mathbf{a}_t') }}.</span>
+   <span data-loss="nop-critic">The critic features already include {{ math('\\mathbf{a}_t') }}. The predictor uses their projection for its first prediction at {{ math('t+1') }}. The transition model then uses {{ math('\\mathbf{a}_{t+1}') }} and {{ math('\\mathbf{a}_{t+2}') }} for the next two predictions.</span>
+  </p>
+  <p><span data-loss="shared">Policy, value and prediction losses all update the shared public encoder.</span><span data-loss="separate">The prediction loss updates the critic encoder. The actor encoder is separate.</span> Future observations provide the training targets. The actor selects actions independently of the predictor.</p>
   <p>Each target group {{ math('k') }} contributes its own mean error over valid entries in the three-step prediction window. The loss sums these means with equal weights. An empty group contributes zero.</p>
   <div class="equations">
    {% filter equation %}L_{\mathrm{NOP}} = \sum_k \frac{\sum_j m_{kj}\, e_{kj}}{\max(1,\sum_j m_{kj})}{% endfilter %}
   </div>
-  <p>Each mask entry {{ math('m_{kj}') }} is one for a valid target and zero for padding or steps after an episode ends. The final transition still counts. Local targets require a robot at both endpoints. Each global target counts once per step in a prediction window, regardless of the number of robots. Payload targets require an active payload at both endpoints.</p>
+  <p>The index {{ math('j') }} runs over target entries across all prediction steps. Each mask entry {{ math('m_{kj}') }} is one for a valid target and zero for padding or steps after an episode ends. The final transition still counts. Local targets require a robot at both endpoints. Each global target counts once per step in a prediction window, regardless of the number of robots. Payload targets require an active payload at both endpoints.</p>
   <details>
    <summary>Prediction errors by target group</summary>
    <p>Local and global scalars form separate groups, as do local and global rotations. The predictor compares each continuous prediction with the observed change over one step.</p>

@@ -207,6 +207,8 @@ function showEquations(model) {
     part.hidden = !part.dataset.policy.split(" ").includes(form);
   }
   const terms = new Set([model.objective, model.noNop ? "no-nop" : "nop"]);
+  terms.add(model.shared ? "shared" : "separate");
+  terms.add(nopUsesQFeatures(model) ? "nop-critic" : "nop-encoder");
   if (model.objective === "ppo") terms.add(model.family === "PPO" ? "joint" : "per-robot");
   else terms.add("replay");
   if (form === "causal") terms.add("causal");
@@ -244,17 +246,6 @@ function selectModel(key, syncUrl=true){
     $("memory").textContent=state+(on
       ? " The actor and critic have independent recurrent weights and states. Action selection requires only the actor’s history and public observations."
       : " The feedforward critic receives a projection of the detached actor state from the last layer. The critic loss trains this projection without propagating gradients through the actor’s memory.");
-  }
-  if (m.noNop) {
-    $("nop").textContent="This preset disables next-observation prediction (NOP) and preserves the actor and critic architectures.";
-  } else {
-    const source = m.shared
-      ? "Policy, value and prediction losses all update the shared public encoder."
-      : "The prediction loss updates the critic encoder. The actor encoder is separate.";
-    const steps = !nopUsesQFeatures(m)
-      ? "The transition model starts from projected encoder features and processes one recorded joint action per step."
-      : "The critic features already include the recorded action at time t. The predictor uses their projection for its first prediction at t + 1. The transition model then uses the actions at t + 1 and t + 2 to predict the next two steps.";
-    $("nop").textContent = source+" By default, the predictor estimates changes in public observations and the values of binary flags over the next three steps. "+steps+" Future observations provide the training targets. The actor selects actions independently of the predictor.";
   }
   comparisons(m);
   draw();

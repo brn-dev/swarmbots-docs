@@ -24,6 +24,8 @@ article h2 {margin-top:30px;font-size:23px}
 .loss-guide h3 {font-size:18px; margin:22px 0 8px}
 .equations {margin:14px 0 18px; padding:16px 10px; border-left:3px solid var(--cyan); background:#effafa; border-radius:0 7px 7px 0; overflow-x:auto; font-size:clamp(17px,4.8vw,21px)}
 .equations math {width:max-content; margin-inline:auto}
+.equation-wrap {display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:.3em .22em}
+.equation-wrap math {margin-inline:0}
 .equations > :not([hidden]) ~ :not([hidden]) {margin-top:16px}
 .loss-guide details {border-block:1px solid var(--line); padding-inline:2px}
 .loss-guide summary {color:var(--teal-dark); font-size:15px; font-weight:600; cursor:pointer; padding:12px 0}
@@ -61,7 +63,7 @@ html:has(#architecture-view[open]) {overflow:hidden}
 }
 figcaption {line-height:1.55; background:#effafa; color:#264946; font-size:14px; padding:12px 18px; border-top:1px solid #e1ebe8}
 #toc .guide {margin-top:24px}
-dl {display:grid;grid-template-columns:26px 1fr;gap:12px 4px; font-size:13px; line-height:1.38; color:var(--sub); margin-left:12px}
+dl {display:grid;grid-template-columns:max-content 1fr;gap:12px 10px; font-size:13px; line-height:1.38; color:var(--sub); margin-left:12px}
 dd {margin:0}
 dt {color:var(--ink); font-size:16px}
 .related {display:grid; grid-template-columns:minmax(125px,29%) 1fr; width:100%; text-align:left; color:var(--text); align-items:baseline; gap:14px; padding:14px 0; border-top:1px solid var(--line);font-size:15px; line-height:1.5}

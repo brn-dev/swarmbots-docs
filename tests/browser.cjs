@@ -240,6 +240,8 @@ async function check(browser, viewport) {
   }), "The self-hosted math font failed to load");
   await losses.getByText("Prediction errors by target group").click();
   assert(await losses.locator("math mtable").isVisible());
+  await page.locator("#family").selectOption("PPO");
+  await losses.getByText("Advantage estimates and early stopping").click();
   const models = JSON.parse(await page.locator("#model-data").textContent());
   for (const model of models) {
     if (await page.locator("#family").inputValue() !== model.family)
@@ -267,19 +269,35 @@ async function check(browser, viewport) {
     assert.equal(robot.includes("μ"), deterministic, model.key);
     assert.equal(await page.innerText("#loss-preset"), model.family + " · " + model.label);
     const equations = (await losses.locator(".equations math:visible").allTextContents()).join(" ");
-    if (model.objective === "sac") {
-      assert(equations.includes(local ? "ai∣oi,g" : "ai∣𝐨"), model.key);
-      assert(equations.includes("⟨logπ⟩="), model.key);
-      assert(equations.includes("α⟨logπ⟩′"), model.key);
+    assert(!equations.includes("′"), model.key);
+    if (model.objective === "ppo") {
+      assert(equations.includes(model.family === "PPO" ? "St(ρJ,t)" : "St(ρi,t)"), model.key);
+      assert(equations.includes("Vt+1old"), model.key);
+      assert(equations.includes("ctGt+1"), model.key);
+    } else {
+      assert(equations.includes("yt=rt+γbtzt+1"), model.key);
+      assert(equations.includes("Qj(𝐱t,𝐚t)−yt"), model.key);
+      if (model.objective === "sac") {
+        assert(equations.includes(local ? "a~i,t∣oi,t,gt" : "a~i,t∣𝐨t"), model.key);
+        assert(equations.includes("𝐱t+1,𝐚~t+1"), model.key);
+        assert(equations.includes("α⟨logπ⟩t+1"), model.key);
+        assert(equations.includes("Qj(𝐱t,𝐚~t)"), model.key);
+      } else {
+        assert(equations.includes("𝐱t+1,𝐚t+1targ"), model.key);
+        assert(equations.includes("Q1(𝐱t,μ(𝐨t))"), model.key);
+      }
+    }
+    assert.equal(await page.locator("#nop").isVisible(), !model.noNop, model.key);
+    if (!model.noNop) {
+      const prediction = await page.locator("#nop math:visible").allTextContents();
+      assert(prediction.includes("t+3"), model.key);
+      assert.equal(prediction.includes("𝐚t+2"), model.objective !== "ppo" && !model.shared, model.key);
     }
     assert(equations.includes("Lπ"), model.key);
     assert.equal(equations.includes("LNOP"), !model.noNop, model.key);
     assert.equal(equations.includes("Lα"), model.objective === "sac", model.key);
     assert.equal(equations.includes("LV"), model.objective === "ppo", model.key);
     assert.equal(equations.includes("LQ"), model.objective !== "ppo", model.key);
-    if (model.objective === "ppo") {
-      assert(equations.includes(model.family === "PPO" ? "S(ρJ)" : "S(ρi)"), model.key);
-    }
     const fits = await page.locator(".equations:visible, #robot-policy").evaluateAll(
       blocks => blocks.every(el => el.scrollWidth <= el.clientWidth + 1)
     );
