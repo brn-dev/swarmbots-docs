@@ -53,11 +53,11 @@
 
  <div data-loss="replay">
   <h3>Critic target</h3>
-  <p>The critic uses the recorded joint action and inputs {{ math('\\mathbf{x}') }}, including any privileged observations. <span data-policy="local local-map">Each robot’s actor uses only its local observation {{ math('o_i') }} and any public task variables {{ math('g') }} from the joint observation {{ math('\\mathbf{O}') }}.</span><span data-policy="parallel joint-map">The actor uses the joint public observation {{ math('\\mathbf{O}') }}.</span> Primes denote the next step and bars denote slowly updated target networks. The learner divides the team reward by the running standard deviation of discounted returns to obtain {{ math('r') }}.</p>
+  <p>The critic uses the recorded joint action and inputs {{ math('\\mathbf{x}') }}, including any privileged observations. <span data-policy="local local-map">Each robot’s actor uses only its local observation {{ math('o_i') }} and any public task variables {{ math('g') }} from the joint observation {{ math('\\mathbf{o}') }}.</span><span data-policy="parallel joint-map">The actor uses the joint public observation {{ math('\\mathbf{o}') }}.</span> Primes denote the next step and bars denote slowly updated target networks. The learner divides the team reward by the running standard deviation of discounted returns to obtain {{ math('r') }}.</p>
   <div data-loss="ddpg">
    <p>The target actor supplies the next action. A single target critic estimates its value.</p>
    <div class="equations">
-    {% filter equation %}\mathbf{a}' = \overline{\mu}(\mathbf{O}'){% endfilter %}
+    {% filter equation %}\mathbf{a}' = \overline{\mu}(\mathbf{o}'){% endfilter %}
     {% filter equation %}z = \overline{Q}_1(\mathbf{x}',\mathbf{a}'){% endfilter %}
    </div>
   </div>
@@ -71,7 +71,7 @@
    <p>The current actor samples the next joint action {{ math('\\mathbf{a}\'') }}. For each draw, {{ math('\\ell') }} is the mean log probability across the {{ math('n') }} active robots. Each robot’s log probability already sums over its action coordinates. The target uses the next step’s mean {{ math('\\ell\'') }} and entropy temperature {{ math('\\alpha') }}.</p>
    <div class="equations">
     <div data-policy="local">{% filter equation %}\ell = \frac{1}{n}\sum_i \log\,\pi_\theta(a_i \mid o_i,g){% endfilter %}</div>
-    <div data-policy="parallel">{% filter equation %}\ell = \frac{1}{n}\sum_i \log\,\pi_{\theta,i}(a_i \mid \mathbf{O}){% endfilter %}</div>
+    <div data-policy="parallel">{% filter equation %}\ell = \frac{1}{n}\sum_i \log\,\pi_{\theta,i}(a_i \mid \mathbf{o}){% endfilter %}</div>
     {% filter equation %}z = \min\limits_{j=1,2}\,\overline{Q}_j(\mathbf{x}',\mathbf{a}') - \alpha \ell'{% endfilter %}
    </div>
   </div>
@@ -90,9 +90,9 @@
 
   <div data-loss="ddpg td3">
    <h3>Actor loss</h3>
-   <p>The actor produces the current joint action {{ math('\\mu(\\mathbf{O})') }} without exploration noise. Its gradient passes through the first critic head and all active robots’ actions. The critic parameters stay fixed during this update.</p>
+   <p>The actor produces the current joint action {{ math('\\mu(\\mathbf{o})') }} without exploration noise. Its gradient passes through the first critic head and all active robots’ actions. The critic parameters stay fixed during this update.</p>
    <div class="equations">
-    {% filter equation %}L_\pi = -\mathbb{E}[Q_1(\mathbf{x},\mu(\mathbf{O}))]{% endfilter %}
+    {% filter equation %}L_\pi = -\mathbb{E}[Q_1(\mathbf{x},\mu(\mathbf{o}))]{% endfilter %}
    </div>
   </div>
   <div data-loss="sac">

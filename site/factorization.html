@@ -1,17 +1,17 @@
 <section class="policy-guide" aria-labelledby="factorization">
  <h2 id="factorization">Policy factorization</h2>
  <p id="policy-preset"></p>
- <p>Let {{ math('I') }} be the set of active robots. The joint action {{ math('\\mathbf{a}') }} contains one action vector {{ math('a_{i}') }} per active robot. The joint public observation {{ math('\\mathbf{O}') }} includes the local observations {{ math('o_{i}') }}, the active mask and any public task variables {{ math('g') }}.<span id="policy-memory"> Each distribution also conditions on the actor’s recurrent state at the start of the step, omitted from the notation.</span></p>
+ <p>Let {{ math('I') }} be the set of active robots. The joint action {{ math('\\mathbf{a}') }} contains one action vector {{ math('a_{i}') }} per active robot. The joint public observation {{ math('\\mathbf{o}') }} includes the local observations {{ math('o_{i}') }}, the active mask and any public task variables {{ math('g') }}.<span id="policy-memory"> Each distribution also conditions on the actor’s recurrent state at the start of the step, omitted from the notation.</span></p>
  <div data-policy="local">
-  <div class="equations">{% filter equation %}\pi_\theta(\mathbf{a}\mid\mathbf{O}) = \prod_{i\in I}\pi_\theta(a_i\mid o_i,g){% endfilter %}</div>
+  <div class="equations">{% filter equation %}\pi_\theta(\mathbf{a}\mid\mathbf{o}) = \prod_{i\in I}\pi_\theta(a_i\mid o_i,g){% endfilter %}</div>
   <p>All robots use the same local policy with parameters {{ math('\\theta') }}. Each robot’s distribution depends only on its own observation and the public task variables. Given these inputs, the robots sample independently.</p>
  </div>
  <div data-policy="parallel">
-  <div class="equations">{% filter equation %}\pi_\theta(\mathbf{a}\mid\mathbf{O}) = \prod_{i\in I}\pi_{\theta,i}(a_i\mid \mathbf{O}){% endfilter %}</div>
+  <div class="equations">{% filter equation %}\pi_\theta(\mathbf{a}\mid\mathbf{o}) = \prod_{i\in I}\pi_{\theta,i}(a_i\mid \mathbf{o}){% endfilter %}</div>
   <p>The actor with parameters {{ math('\\theta') }} produces one distribution per robot. The index {{ math('i') }} identifies the output slot. Each distribution can depend on all active robots’ observations. For fixed inputs, the draws are independent. Resampling the first action leaves the distribution of the second unchanged.</p>
  </div>
  <div data-policy="causal">
-  <div class="equations">{% filter equation %}\pi_\theta(\mathbf{a}\mid\mathbf{O}) = \prod_{i\in I}\pi_{\theta,i}(a_i\mid \mathbf{O},\mathbf{a}_{<i}){% endfilter %}</div>
+  <div class="equations">{% filter equation %}\pi_\theta(\mathbf{a}\mid\mathbf{o}) = \prod_{i\in I}\pi_{\theta,i}(a_i\mid \mathbf{o},\mathbf{a}_{<i}){% endfilter %}</div>
   <p>The autoregressive decoder samples in robot slot order using the same parameters {{ math('\\theta') }} at each position. The prefix {{ math('\\mathbf{a}_{<i}') }} contains the actions already sampled for earlier active robots in this step. Even with the observations and any memory held fixed, resampling the first action can change the distribution of the second.</p>
  </div>
  <div data-policy="local-map">
@@ -19,7 +19,7 @@
   <p>Each robot applies the same deterministic policy with parameters {{ math('\\theta') }} to its own observation {{ math('o_{i}') }} and {{ math('g') }}. The joint action collects these outputs in slot order.</p>
  </div>
  <div data-policy="joint-map">
-  <div class="equations">{% filter equation %}\mathbf{a} = \bigl(\mu_{\theta,i}(\mathbf{O})\bigr)_{i\in I}{% endfilter %}</div>
+  <div class="equations">{% filter equation %}\mathbf{a} = \bigl(\mu_{\theta,i}(\mathbf{o})\bigr)_{i\in I}{% endfilter %}</div>
   <p>The deterministic actor with parameters {{ math('\\theta') }} produces one action per robot in parallel. Each output slot {{ math('i') }} can depend on the observations of all active robots.</p>
  </div>
  <p data-policy="local-map joint-map">For fixed inputs, the policy assigns probability one to this joint action. Exploration noise is added separately during data collection.</p>

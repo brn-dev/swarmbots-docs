@@ -102,14 +102,14 @@
       {% for i in range(1, 5) %}
       <div data-robot="{{ i }}" hidden>
        <div data-policy="local">{% filter equation %}a_{{ i }} \;∼\; \pi_\theta(\cdot\mid o_{{ i }},g){% endfilter %}</div>
-       <div data-policy="parallel">{% filter equation %}a_{{ i }} \;∼\; \pi_{\theta,{{ i }}}(\cdot\mid \mathbf{O}){% endfilter %}</div>
-       <div data-policy="causal">{% filter equation %}a_{{ i }} \;∼\; \pi_{\theta,{{ i }}}(\cdot\mid \mathbf{O}{% for j in range(1, i) %},a_{{ j }}{% endfor %}){% endfilter %}</div>
+       <div data-policy="parallel">{% filter equation %}a_{{ i }} \;∼\; \pi_{\theta,{{ i }}}(\cdot\mid \mathbf{o}){% endfilter %}</div>
+       <div data-policy="causal">{% filter equation %}a_{{ i }} \;∼\; \pi_{\theta,{{ i }}}(\cdot\mid \mathbf{o}{% for j in range(1, i) %},a_{{ j }}{% endfor %}){% endfilter %}</div>
        <div data-policy="local-map">{% filter equation %}a_{{ i }} = \mu_\theta(o_{{ i }},g){% endfilter %}</div>
-       <div data-policy="joint-map">{% filter equation %}a_{{ i }} = \mu_{\theta,{{ i }}}(\mathbf{O}){% endfilter %}</div>
+       <div data-policy="joint-map">{% filter equation %}a_{{ i }} = \mu_{\theta,{{ i }}}(\mathbf{o}){% endfilter %}</div>
       </div>
       {% endfor %}
      </div>
-     <span id="desc"><span data-policy="parallel causal joint-map">The joint observation {{ math('\\mathbf{O}') }} includes all four robots’ public observations and any shared task variables {{ math('g') }}. </span><span id="robot-context"></span></span>
+     <span id="desc"><span data-policy="parallel causal joint-map">The joint observation {{ math('\\mathbf{o}') }} includes all four robots’ public observations and any shared task variables {{ math('g') }}. </span><span id="robot-context"></span></span>
     </figcaption>
    </figure>
    <p id="actor-text"></p>
