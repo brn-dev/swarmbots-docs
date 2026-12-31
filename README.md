@@ -8,6 +8,8 @@ The [methods guide](https://docs.swarmbots.dev/methods/) has two views for the s
 
 The [references page](https://docs.swarmbots.dev/references/) explains the relationship between each paper and SwarmBots. The methods guide uses the same Markdown link definitions in `docs/references.md`. Each definition uses the BibTeX key as its label and the short author–year citation as its title. The mapping in `method_papers` in `build.py` selects sources by method family and recurrent cell. Method notes link to the matching family heading on the references page.
 
+The [training losses](https://docs.swarmbots.dev/methods/?variant=mat_qcx#losses) follow the selected preset. The builder converts the LaTeX equations in `site/losses.html` to native MathML. The browser selects the applicable terms from the model catalog, including the prediction loss when enabled.
+
 ## Local preview
 
 Use Python 3.11 or later with a checkout of the benchmark. A preview of the guides and architecture view needs only the documentation dependencies. The build includes the layer diagrams when the benchmark checkout contains the generated catalog.

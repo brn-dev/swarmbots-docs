@@ -14,7 +14,9 @@ from pathlib import Path
 from urllib.parse import unquote, urljoin, urlsplit
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
+from latex2mathml.converter import convert
 from markdown_it import MarkdownIt
+from markupsafe import Markup
 from pygments import highlight
 from pygments.formatters import HtmlFormatter
 from pygments.lexers import get_lexer_by_name
@@ -285,17 +287,24 @@ def publish_layers(source: Path, target: Path, models: list[dict], *, required: 
     return layers
 
 
+def equation(source: str) -> Markup:
+    """Render the equations in the methods template as native, selectable MathML."""
+    return Markup(convert(source.strip(), display="block"))
+
+
 def build(root: Path, *, require_diagrams: bool = False) -> None:
     revision = subprocess.check_output(["git", "-C", root, "rev-parse", "HEAD"], text=True).strip()
     version = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
     theme = ROOT / "site"
-    template = Environment(
+    templates = Environment(
         autoescape=True,
         loader=FileSystemLoader(theme),
         undefined=StrictUndefined,
         trim_blocks=True,
         lstrip_blocks=True,
-    ).get_template("page.html")
+    )
+    templates.filters["equation"] = equation
+    template = templates.get_template("page.html")
     SITE.mkdir(exist_ok=True)
     (SITE / "assets").mkdir(exist_ok=True)
     for name in ("wall.gif", "find-opening.gif"):
@@ -319,6 +328,7 @@ def build(root: Path, *, require_diagrams: bool = False) -> None:
                 ("layers", "Layers and parameters"),
                 ("execution", "Action selection"),
                 ("training", "Critic and objective"),
+                ("losses", "Training losses"),
                 ("prediction", "Prediction"),
                 ("comparison", "Related models"),
             ]
@@ -365,7 +375,22 @@ def build(root: Path, *, require_diagrams: bool = False) -> None:
                     text="Policy diagrams show layer dimensions and parameter counts for each model and scale on WallEasy.",
                 )
             )
+            indexed_families = set()
             for model in models:
+                family = model["family"]
+                if family not in indexed_families:
+                    indexed_families.add(family)
+                    sections.append(dict(
+                        url=path + "?variant=" + model["key"] + "#losses",
+                        guide=title,
+                        title=family + " training losses",
+                        text={
+                            "ppo": "Clipped policy loss, entropy, value targets, PopArt and next-observation prediction.",
+                            "ddpg": "Deterministic actor loss, critic loss, Bellman target and next-observation prediction.",
+                            "td3": "Delayed actor loss, twin critics, target smoothing and next-observation prediction.",
+                            "sac": "Actor and critic losses, entropy temperature, Bellman target and next-observation prediction.",
+                        }[model["objective"]],
+                    ))
                 sections.append(
                     dict(
                         url=path + "?variant=" + model["key"],

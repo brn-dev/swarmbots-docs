@@ -184,8 +184,21 @@ function syncSelection(key) {
   const url = new URL(location.href);
   url.searchParams.set("variant", key);
   if ($("size").value) url.searchParams.set("size", $("size").value);
-  url.hash = $("overview").hidden ? "layers" : "architecture";
+  if (!["#losses", "#prediction"].includes(url.hash)) {
+    url.hash = $("overview").hidden ? "layers" : "architecture";
+  }
   history.replaceState(null, "", url);
+}
+function showLosses(model) {
+  const terms = new Set([model.objective, model.noNop ? "no-nop" : "nop"]);
+  if (model.objective === "ppo") terms.add(model.family === "PPO" ? "joint" : "per-robot");
+  else terms.add("replay");
+  if (["qcx", "original"].includes(model.actor)) terms.add("causal");
+  if (model.memory) terms.add("recurrent");
+  $("loss-preset").textContent = model.family + " · " + model.label;
+  for (const part of document.querySelectorAll("[data-loss]")) {
+    part.hidden = !part.dataset.loss.split(" ").some(term => terms.has(term));
+  }
 }
 function selectModel(key, syncUrl=true){
   if (syncUrl) syncSelection(key);
@@ -201,7 +214,7 @@ function selectModel(key, syncUrl=true){
   }
   const on=m.objective==="ppo";
   const shared=m.shared&&m.family!=="PPO";
-  const causal=["qcx","original"].includes(m.actor);
+  showLosses(m);
   $("actor-text").textContent=decoding[m.actor]+(m.actor==="qcx"?(m.memory?" The recurrent preset has one QCX block.":" The feed-forward preset has two QCX blocks."):"");
   let crit={joint:"The value head combines the shared public features with privileged inputs.",set:"The critic pools messages from the active robots and combines the pooled message with each robot’s own features.",gated:"A learned gate in the critic encoder determines which features of the pooled message each robot receives. The final value heads use ungated Deep Set interactions.",attention:"Attention allows each robot’s critic features to depend on the other active robots. A Deep Set readout pools the resulting features.",original:"The critic predicts a value for each robot token and averages these predictions to estimate team value."}[m.critic];
   if(shared) crit+=" The actor encoder supplies the public features. The private critic branch also receives public task variables and privileged fields.";
@@ -209,7 +222,6 @@ function selectModel(key, syncUrl=true){
   $("critic-caption").textContent=crit;
   $("objective").textContent=m.family==="PPO"?"PPO compares the likelihood of the joint action under the new and old policies. It multiplies the active robots’ likelihood ratios before clipping. For example, three ratios of 1.1 and a fourth of 1 give a joint ratio of 1.331. MAPPO and MAT clip each robot’s ratio separately.":targets[m.objective];
   if (shared && !on) $("objective").textContent+=" The actor loss differentiates Q only through the sampled action. The critic optimizer applies the combined gradient to the public encoder once per update.";
-  if (causal) $("objective").textContent+=" An autoregressive decoder computes each action’s likelihood conditional on the earlier recorded actions in the same control step.";
   $("memory").hidden=!m.memory;
   if (m.memory) {
     const state="Within each layer, robots share "+m.memory+" weights and keep separate states.";

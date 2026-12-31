@@ -217,6 +217,36 @@ async function check(browser, viewport) {
   await page.locator(".related").first().click();
   assert.equal(await page.locator("#model").inputValue(), "mat_dec");
   assert.match(await page.locator("#desc").innerText(), /other robots’ local observations are excluded/);
+  await page.keyboard.press("/");
+  await search.fill("TMASAC training losses");
+  await page.locator('#matches a[href="/methods/?variant=tmasac#losses"]').click();
+  await page.waitForURL(url => url.hash === "#losses");
+  assert.equal(await page.locator("#model").inputValue(), "tmasac");
+  const losses = page.locator(".loss-guide");
+  await losses.getByText("Prediction errors by target group").click();
+  assert(await losses.locator("math mtable").isVisible());
+  const models = JSON.parse(await page.locator("#model-data").textContent());
+  for (const model of models) {
+    if (await page.locator("#family").inputValue() !== model.family)
+      await page.locator("#family").selectOption(model.family);
+    if (await page.locator("#model").inputValue() !== model.key)
+      await page.locator("#model").selectOption(model.key);
+    assert.equal(new URL(page.url()).hash, "#losses");
+    assert.equal(await page.innerText("#loss-preset"), model.family + " · " + model.label);
+    const equations = (await losses.locator("math:visible").allTextContents()).join(" ");
+    assert(equations.includes("Lπ"), model.key);
+    assert.equal(equations.includes("LNOP"), !model.noNop, model.key);
+    assert.equal(equations.includes("Lα"), model.objective === "sac", model.key);
+    assert.equal(equations.includes("LV"), model.objective === "ppo", model.key);
+    assert.equal(equations.includes("LQ"), model.objective !== "ppo", model.key);
+    if (model.objective === "ppo") {
+      assert(equations.includes(model.family === "PPO" ? "S(ρJ)" : "S(ρi)"), model.key);
+    }
+    const fits = await losses.locator(".equations:visible").evaluateAll(
+      blocks => blocks.every(el => el.scrollWidth <= el.clientWidth + 1)
+    );
+    assert(fits, model.key + " equation overflow at " + viewport.width);
+  }
   assert.deepEqual(errors, []);
   await page.close();
 }
@@ -226,7 +256,7 @@ async function check(browser, viewport) {
   try {
     await check(browser, {width:1440, height:900});
     await check(browser, {width:375, height:812});
-    console.log("Navigation, layout, code copying, search and architecture diagrams passed.");
+    console.log("Navigation, layout, code copying, search, architecture diagrams and training losses passed.");
   } finally {
     await browser.close();
   }
