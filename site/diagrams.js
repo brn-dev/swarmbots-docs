@@ -6,12 +6,38 @@ export const tone = {
 export function label(x,y,t,size=14,color="#314f4e",weight=500) {
   return '<text x="'+x+'" y="'+y+'" dominant-baseline="central" text-anchor="middle" fill="'+color+'" font-size="'+size+'" font-weight="'+weight+'">'+t+'</text>';
 }
-export function box(x,y,w,h,toneName,top,bottom="",size=15) {
+export function box(x,y,w,h,toneName,top,bottom="",size=15,detail="") {
   const [fill,border,ink]=tone[toneName];
-  const offset = bottom ? size-5 : 0;
+  const center = y+h/2;
+  const offset = detail ? 2*(size-5) : bottom ? size-5 : 0;
   return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="8" fill="'+fill+'" stroke="'+border+'" stroke-width="1.25"/>'+
-    label(x+w/2,y+h/2-offset,top,h<40?16:size,ink,650)+
-    (bottom?label(x+w/2,y+h/2+offset+1,bottom,size-2,ink):"");
+    label(x+w/2,center-offset,top,h<40?16:size,ink,650)+
+    (bottom?label(x+w/2,detail?center:center+offset+1,bottom,size-2,ink):"")+
+    (detail?label(x+w/2,center+offset,detail,size-2,ink):"");
+}
+
+export function nopUsesQFeatures(m) {
+  return m.objective !== "ppo" && !m.shared;
+}
+
+// Keep the full architecture and the two focused diagrams consistent.
+export function actorEncoder(m) {
+  const [name, scope] = {
+    local: ["Local MLP", "Per robot"],
+    joint: ["Joint MLP", "All robot slots"],
+  }[m.actor] || ["Self-attention", "Across robots"];
+  if (m.memory) return [name, "+ per-agent " + m.memory];
+  return [name, m.shared ? "Shared encoder" : scope];
+}
+
+export function criticEncoder(m) {
+  const name = {
+    joint:"Value MLP", attention:"Self-attention", original:"Self-attention",
+    set:"Deep Set", gated:"Gated Deep Set",
+  }[m.critic];
+  if (m.objective !== "ppo") return [name, "+ joint action at t"];
+  if (m.memory) return [name, "+ per-agent " + m.memory];
+  return [name, m.critic === "joint" ? "All robot slots" : "Across robots"];
 }
 
 // Columns follow the forward pass. In a narrow article each row folds back
@@ -23,16 +49,11 @@ function paths(m) {
   const local = m.actor === "local";
   const joint = m.actor === "joint";
   const policy = {
-    qcx: ["QCX decoder", "Earlier actions"],
-    original: ["MAT decoder", "Shifted actions"],
+    qcx: ["QCX decoder", "Earlier actions at t"],
+    original: ["MAT decoder", "Shifted actions at t"],
   }[m.actor] || ["Action head", joint ? "Per slot" : "Per robot"];
-  const encoder = local ? "Local MLP" : joint ? "Joint MLP" : "Self-attention";
-  const critic = {
-    joint:"Value MLP", attention:"Self-attention", original:"Self-attention",
-    set:"Deep Set", gated:"Gated Deep Set",
-  }[m.critic];
   const criticInputs = m.shared
-    ? [joint ? "Privileged inputs" : "Global + privileged", "Critic inputs"]
+    ? ["Additional inputs", joint ? "Privileged fields" : "Global + privileged"]
     : ["Observations", "Public + privileged"];
   const criticHead = joint ? ["Value head", "Scalar readout"]
     : m.critic === "original" ? ["Token values", "Mean over robots"]
@@ -42,32 +63,40 @@ function paths(m) {
   const rows = [
     {title:"Actor", color:"on", nodes:[
       ["obs", "Public inputs", local ? "One robot + global" : "All robots + global"],
-      [m.shared ? "obs" : "on", encoder, m.shared ? "Shared encoder" : m.memory || "Actor encoder"],
+      [m.shared ? "obs" : "on", ...actorEncoder(m)],
       ["on", ...policy],
       ["output", "Joint action", deterministic ? "Deterministic" : "Sampled"],
     ]},
     {title:"Critic", color:"value", nodes:[
       ["obs", ...criticInputs],
-      ["value", critic, !onPolicy ? "+ joint action at t" : m.memory || (m.shared ? "Private branch" : "Critic encoder")],
+      ["value", ...criticEncoder(m)],
       ["value", ...criticHead],
       ["value", onPolicy ? "Team V" : singleQ ? "Team Q" : "Team Q₁, Q₂", onPolicy ? "State value" : "Action value"],
     ]},
   ];
   if (!m.noNop) {
+    const fromQ = nopUsesQFeatures(m);
     rows.push({title:"Next-observation prediction", color:"history", nodes:[
-      ["obs", "Recorded actions", onPolicy ? "t, t + 1, t + 2" : "t + 1, t + 2"],
-      ["history", "Transition model", onPolicy ? "Three steps" : "Steps 2 and 3"],
+      ["obs", "Recorded actions", fromQ ? "t + 1, t + 2" : "t, t + 1, t + 2"],
+      ["history", "Transition model", fromQ ? "Steps 2 and 3" : "Three steps"],
       ["history", "Prediction heads", "At each step"],
-      ["history", "Public fields", "Changes + flags"],
+      ["history", "Observations", "Changes + flags"],
     ]});
   }
   return rows;
 }
 
 function caption(m) {
+  if (m.memory) {
+    const order = "In each recurrent layer, self-attention combines information across robots at the current step. The "+m.memory+" then updates a separate state for each robot.";
+    if (m.objective === "ppo") return order+" The actor and critic maintain separate histories. The predictor uses critic features.";
+    return order+" Only the actor is recurrent. The critic receives a projection of the detached actor state. The dashed arrow shows the action used during the actor update.";
+  }
   if (m.objective !== "ppo") {
-    const prediction = m.noNop ? "Next-observation prediction is disabled." : "The first prediction uses projected critic features directly.";
-    return "The critic trains on recorded joint actions. The dashed arrow shows the joint action that the current policy supplies during the actor update. "+prediction;
+    const prediction = m.noNop ? "Next-observation prediction is disabled."
+      : nopUsesQFeatures(m) ? "The first prediction uses projected critic features directly."
+      : "The predictor starts from shared public features and uses a recorded joint action at each step.";
+    return "The critic trains on recorded joint actions. The dashed arrow shows the policy action used for the actor update. "+prediction;
   }
   if (m.noNop) return "Next-observation prediction is disabled for this preset.";
   if (m.shared) return "The public encoder supplies features to the actor, the critic and the predictor. Only the critic receives privileged inputs.";
@@ -132,7 +161,8 @@ export function architecture(m, {compact=false, download=false}={}) {
     } else {
       connect([[encoderX,actorBottom],[encoderX,criticTop-2]],"obs");
     }
-  } else if (offPolicy) {
+  }
+  if (offPolicy) {
     // At the actor update the policy action replaces the replay action.
     const actionX = centers[3];
     const toX = compact ? encoderX-59 : encoderX+40;
@@ -142,11 +172,11 @@ export function architecture(m, {compact=false, download=false}={}) {
     if (m.memory) {
       if (compact) {
         connect([[364,levels[0]],[382,levels[0]],[382,levels[1]-14],[366,levels[1]-14]],"on");
-        tag(303,239,"Project detached","on");
-        tag(303,260,"actor state","on");
+        tag(303,239,"Actor state","on");
+        tag(303,260,"projection","on");
       } else {
         connect([[encoderX-32,actorBottom],[encoderX-32,criticTop-2]],"on");
-        tag(183,150,"Project detached actor state","on");
+        tag(183,150,"Actor state projection","on");
       }
     }
   }
@@ -170,7 +200,7 @@ export function architecture(m, {compact=false, download=false}={}) {
       rx="16" stroke="${tone.history[1]}" fill="${tone.history[0]}"/>`);
     tag(encoderX,projectionY,"Feature projection","history");
     connect([[encoderX,projectionY+projectionHalf],[encoderX,nextTop-2]],"history");
-    if (offPolicy) {
+    if (nopUsesQFeatures(m)) {
       const split = projectionY + 36;
       const branch = compact
         ? [[382,split],[382,levels[2]+fold],[366,levels[2]+fold]]

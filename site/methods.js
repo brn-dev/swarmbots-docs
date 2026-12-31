@@ -1,4 +1,4 @@
-import {tone, label, box, architecture} from "./diagrams.js";
+import {tone, label, box, architecture, actorEncoder, criticEncoder, nopUsesQFeatures} from "./diagrams.js";
 import {selection, updateLayers} from "./layers.js";
 
 const $ = id => document.getElementById(id);
@@ -54,6 +54,7 @@ function comparisons(m) {
     row(base.toLowerCase()+"__deepset_critic",base,"A local actor selects the actions. The centralized critic uses a Deep Set encoder.");
     row(team.toLowerCase()+"_dec",team+"-Dec","The local actor matches "+base+". The critic encoder uses attention across robots.");
     row(team.toLowerCase(),team,"Both actor and critic use attention across robots. The action heads operate in parallel.");
+    if (sac) row("tmasac__shared","TMASAC · shared encoder","The actor, critic and prediction losses jointly train the public attention encoder.");
     if (sac) row("tmasac__slstm","TMASAC · sLSTM","The actor maintains a history across control steps. The critic receives a projection of the actor’s memory state.");
     else row("maddpg__deepset_critic","MADDPG","The critic has one Q head. The training update uses deterministic target actions without TD3’s delay or smoothing.");
   }
@@ -80,13 +81,12 @@ function graph(target,width,height,svg){
 function drawActor(){
   const local=m.actor==="local", causal=m.actor==="qcx" || m.actor==="original";
   const mobile=$("actor").clientWidth < 610;
-  const encoder=local?"Local MLP":m.actor==="joint"?"Joint MLP":"Self-attention";
+  const [encoder,extra]=actorEncoder(m);
   const decoder=m.actor==="qcx"?"QCX decoder":m.actor==="original"?"MAT decoder":"Action head";
   const prev=Array.from({length:focus-1},(_,i)=>"a"+sub[i+1]);
   const active=causal && prev.length>0;
   const name="a"+sub[focus], idx=sub[focus];
   const data = (x,y) => [1,2,3,4].map((n,i)=>box(x+i*38,y,32,32,local&&focus!==n?"off":"obs","o"+sub[n])).join("")+box(x+158,y,32,32,"obs","g");
-  const extra=m.memory?"with "+m.memory+" history":local?"One robot":m.actor==="joint"?"Flattened slots":"Across robots";
   const head=causal?"Position "+focus:m.actor==="joint"?"Slot "+focus:"Robot "+focus;
   const action=m.objective==="ddpg" || m.objective==="td3"?"Action":"Sample";
   const condition=active?prev.join("  ·  "):"None";
@@ -118,27 +118,26 @@ function drawActor(){
   const msg=local?"Robot "+focus+" uses its own observation o"+idx+" and any public task variables g. The other robots’ local observations are excluded.":"All four robots’ public observations and any shared task variables g can influence "+name+".";
   const previous = prev.length > 1 ? prev.slice(0,-1).join(", ")+" and "+prev.at(-1) : prev[0];
   const prior=active?" The decoder also receives "+previous+" from this control step.":causal?" Robot 1 acts first, so there is no earlier action to condition on.":" All four actions can be produced in parallel.";
-  $("desc").textContent=msg+prior;
+  const history=m.memory?" The "+m.memory+" carries information from earlier control steps in each robot’s own state.":"";
+  $("desc").textContent=msg+history+prior;
 }
 function drawValue(){
   const on=m.objective==="ppo";
   const mobile=$("value").clientWidth<610;
-  const info=m.shared?"Public features":"Public observations";
-  const extra=(on?"":"Joint action")+(m.memory&&!on?" + actor state":"");
-  const enc={joint:"Value MLP",attention:"Self-attention",original:"Self-attention",set:"Deep Set",gated:"Gated Deep Set"}[m.critic];
+  const info=m.shared?"Shared features":"Public observations";
+  const privateInputs=m.shared && m.critic!=="joint"?"+ global and privileged inputs":"+ privileged inputs";
+  const extra=on?"":m.memory?"+ joint action + projected actor state":"+ joint action";
+  const [enc,scope]=criticEncoder(m);
   const readout=on?"Team V":m.objective==="ddpg"?"Team Q":"Team Q₁, Q₂";
   const head=m.critic==="original"?"Pooled token values":m.critic==="joint"?"One scalar":on||m.objective==="ddpg"?"One pooled head":"Two pooled heads";
-  const critic=m.memory&&on?"with LSTM history":on?"Centralized critic":"One Q encoder";
-  let svg="";
+  const critic=on?scope:m.objective==="ddpg"?"Action-conditioned":"Shared by both Q heads";
+  const height=extra?84:mobile?52:60;
+  let svg=box(mobile?40:5,mobile?5:4,236,height,"obs",info,privateInputs,15,extra);
   if(!mobile){
-    svg+=box(5,4,236,extra?84:60,"obs",info,"+ privileged inputs");
-    if(extra)svg+=label(123,76,"+ "+extra,13,tone.obs[2]);
     const y=extra?46:34;
     svg+=arrow(246,y,288,y,"value")+box(294,y-29,172,58,"value",enc,critic)+arrow(472,y,515,y,"value")+box(520,y-29,194,58,"value",readout,head);
     graph("value",720,extra?92:68,svg);
   } else {
-    svg+=box(40,5,236,extra?84:52,"obs",info,"+ privileged inputs");
-    if(extra) svg+=label(158,77,"+ "+extra,13,tone.obs[2]);
     const y=extra?92:60;
     svg+=arrow(158,y,158,y+20,"value")+box(50,y+25,216,52,"value",enc,critic);
     svg+=arrow(158,y+80,158,y+100,"value")+box(50,y+105,216,52,"value",readout,head);
@@ -206,16 +205,22 @@ function selectModel(key, syncUrl=true){
   if(!on)crit+=" The critic trains on the recorded joint action."+(m.objective==="ddpg"?"":" Both Q heads share an encoder that conditions on this action.");
   $("critic-caption").textContent=crit;
   $("objective").textContent=m.family==="PPO"?"PPO compares the likelihood of the joint action under the new and old policies. It multiplies the active robots’ likelihood ratios before clipping. For example, three ratios of 1.1 and a fourth of 1 give a joint ratio of 1.331. MAPPO and MAT clip each robot’s ratio separately.":targets[m.objective];
+  if (shared && !on) $("objective").textContent+=" The actor loss differentiates Q only through the sampled action. The critic optimizer applies the combined gradient to the public encoder once per update.";
   if (causal) $("objective").textContent+=" An autoregressive decoder computes each action’s likelihood conditional on the earlier recorded actions in the same control step.";
   $("memory").hidden=!m.memory;
-  $("memory").textContent=on?"The actor and critic maintain separate histories across control steps. The actor can select actions without access to the critic or its privileged inputs.":(m.memory==="sLSTM"?"The actor uses headwise sLSTM memory.":"The actor uses dense LSTM memory.")+" The critic receives a projection of the detached actor state. The critic loss trains this projection without propagating gradients through the actor’s memory. Adding memory therefore also changes the critic’s inputs.";
+  if (m.memory) {
+    const state="Within each layer, robots share "+m.memory+" weights and keep separate states.";
+    $("memory").textContent=state+(on
+      ? " The actor and critic have independent recurrent weights and states. Action selection requires only the actor’s history and public observations."
+      : " The feedforward critic receives a projection of the detached actor state from the last layer. The critic loss trains this projection without propagating gradients through the actor’s memory.");
+  }
   if (m.noNop) {
     $("nop").textContent="This preset disables next-observation prediction (NOP) and preserves the actor and critic architectures.";
   } else {
     const source = m.shared
       ? "Policy, value and prediction losses all update the shared public encoder."
       : "The prediction loss updates the critic encoder. The actor encoder is separate.";
-    const steps = on
+    const steps = !nopUsesQFeatures(m)
       ? "The transition model starts from projected encoder features and processes one recorded joint action per step."
       : "The critic features already include the recorded action at time t. The predictor uses their projection for its first prediction at t + 1. The transition model then uses the actions at t + 1 and t + 2 to predict the next two steps.";
     $("nop").textContent = source+" By default, the predictor estimates changes in public observations and the values of binary flags over the next three steps. "+steps+" Future observations provide the training targets. The actor selects actions independently of the predictor.";

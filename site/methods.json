@@ -20,6 +20,7 @@
   {"family": "TMATD3", "key": "tmatd3", "label": "Attention actor", "actor": "attention", "critic": "attention", "objective": "td3"},
   {"family": "TMATD3", "key": "tmatd3_dec", "label": "Decentralized actor", "actor": "local", "critic": "attention", "objective": "td3"},
   {"family": "TMASAC", "key": "tmasac", "label": "Attention actor", "actor": "attention", "critic": "attention", "objective": "sac"},
+  {"family": "TMASAC", "key": "tmasac__shared", "label": "Attention actor · shared encoder", "actor": "attention", "critic": "attention", "objective": "sac", "shared": true},
   {"family": "TMASAC", "key": "tmasac_dec", "label": "Decentralized actor", "actor": "local", "critic": "attention", "objective": "sac"},
   {"family": "TMASAC", "key": "tmasac__lstm", "label": "Attention actor · LSTM", "actor": "attention", "critic": "attention", "objective": "sac", "memory": "LSTM"},
   {"family": "TMASAC", "key": "tmasac__slstm", "label": "Attention actor · sLSTM", "actor": "attention", "critic": "attention", "objective": "sac", "memory": "sLSTM"},
