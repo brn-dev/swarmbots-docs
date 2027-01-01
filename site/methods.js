@@ -45,7 +45,6 @@ function comparisons(m) {
     if (key.includes("ind") || key.includes("qcx")) {
       const prefix=key.split("__")[0];
       row(prefix+"__shared","Shared encoder","Critic and prediction losses update the actor’s public observation encoder.");
-      row(prefix+"__lstm","LSTM","The actor and critic each maintain a separate history."+(prefix==="mat_qcx"?" The recurrent decoder has one block and the feed-forward decoder has two.":""));
     }
   } else {
     const sac=m.objective==="sac";
@@ -233,7 +232,7 @@ function selectModel(key, syncUrl=true){
   const on=m.objective==="ppo";
   const shared=m.shared&&m.family!=="PPO";
   showEquations(m);
-  $("actor-text").textContent=decoding[m.actor]+(m.actor==="qcx"?(m.memory?" The recurrent preset has one QCX block.":" The feed-forward preset has two QCX blocks."):"");
+  $("actor-text").textContent=decoding[m.actor]+(m.actor==="qcx"?" The decoder has two QCX blocks.":"");
   let crit={joint:"The value head combines the shared public features with privileged inputs.",set:"The critic pools messages from the active robots and combines the pooled message with each robot’s own features.",gated:"A learned gate in the critic encoder determines which features of the pooled message each robot receives. The final value heads use ungated Deep Set interactions.",attention:"Attention allows each robot’s critic features to depend on the other active robots. A Deep Set readout pools the resulting features.",original:"The critic predicts a value for each robot token and averages these predictions to estimate team value."}[m.critic];
   if(shared) crit+=" The actor encoder supplies the public features. The private critic branch also receives public task variables and privileged fields.";
   if(!on)crit+=" The critic trains on the recorded joint action."+(m.objective==="ddpg"?"":" Both Q heads share an encoder that conditions on this action.");
@@ -243,9 +242,7 @@ function selectModel(key, syncUrl=true){
   $("memory").hidden=!m.memory;
   if (m.memory) {
     const state="Within each layer, robots share "+m.memory+" weights and keep separate states.";
-    $("memory").textContent=state+(on
-      ? " The actor and critic have independent recurrent weights and states. Action selection requires only the actor’s history and public observations."
-      : " The feedforward critic receives a projection of the detached actor state from the last layer. The critic loss trains this projection without propagating gradients through the actor’s memory.");
+    $("memory").textContent=state+" The feedforward critic receives a projection of the detached actor state from the last layer. The critic loss trains this projection without propagating gradients through the actor’s memory.";
   }
   comparisons(m);
   draw();

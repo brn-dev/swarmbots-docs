@@ -93,23 +93,21 @@ async function check(browser, viewport) {
   assert.equal(await page.locator("#toc a[aria-current]").count(), 0);
   assert.match(await page.locator("#memory").innerText(), /detached actor state/);
   const diagram = page.locator("#architecture-graph svg");
-  async function checkMemory(cell, recurrentCritic) {
+  async function checkMemory(cell) {
     const detail = "+ per-agent " + cell;
     for (const [svg, expected] of [
-      [diagram, recurrentCritic ? [detail, detail] : [detail]],
+      [diagram, [detail]],
       [page.locator("#actor svg"), [detail]],
-      [page.locator("#value svg"), recurrentCritic ? [detail] : []],
+      [page.locator("#value svg"), []],
     ]) {
       const labels = await svg.locator("text").allTextContents();
       assert.deepEqual(labels.filter(t => t.includes("LSTM")), expected);
     }
-    if (!recurrentCritic) {
-      assert.match(await diagram.textContent(), /Actor state\s*projection/);
-      assert.match(await page.locator("#value svg").textContent(), /projected actor state/);
-    }
+    assert.match(await diagram.textContent(), /Actor state\s*projection/);
+    assert.match(await page.locator("#value svg").textContent(), /projected actor state/);
   }
   assert.match(await diagram.textContent(), /Steps 2 and 3/);
-  await checkMemory("sLSTM", false);
+  await checkMemory("sLSTM");
   assert(await papers.getByRole("link", {name:"Beck et al. (2024)"}).isVisible());
   assert.equal(await page.locator('#toc a[href="#architecture"]').count(), 1);
   await page.locator("#expand").click();
@@ -126,7 +124,7 @@ async function check(browser, viewport) {
   await page.keyboard.press("Escape");
   await viewer.waitFor({state:"hidden"});
   await page.locator("#model").selectOption("tmasac__lstm");
-  await checkMemory("LSTM", false);
+  await checkMemory("LSTM");
   assert(await papers.getByRole("link", {name:/Hochreiter/}).isVisible());
   assert.equal(await papers.getByRole("link", {name:"Beck et al. (2024)"}).count(), 0);
   await page.locator("#model").selectOption("tmasac__shared");
@@ -142,10 +140,8 @@ async function check(browser, viewport) {
   assert.match(await page.locator("#desc").innerText(), /in parallel/);
   assert.match(await diagram.textContent(), /Three steps/);
   assert.match(await page.locator("#architecture-caption").innerText(), /critic features/);
-  for (const key of ["mat_ind__lstm", "mat_qcx__lstm"]) {
-    await page.locator("#model").selectOption(key);
-    await checkMemory("LSTM", true);
-  }
+  assert.doesNotMatch(await page.locator("#model").textContent(), /LSTM/);
+  assert.doesNotMatch(await page.locator("#related").textContent(), /LSTM/);
   await page.locator("#model").selectOption("mat_qcx__shared");
   assert.match(await diagram.textContent(), /Shared encoder/);
   assert.match(await diagram.textContent(), /QCX decoder/);

@@ -36,7 +36,6 @@ export function criticEncoder(m) {
     set:"Deep Set", gated:"Gated Deep Set",
   }[m.critic];
   if (m.objective !== "ppo") return [name, "+ joint action at t"];
-  if (m.memory) return [name, "+ per-agent " + m.memory];
   return [name, m.critic === "joint" ? "All robot slots" : "Across robots"];
 }
 
@@ -89,7 +88,6 @@ function paths(m) {
 function caption(m) {
   if (m.memory) {
     const order = "In each recurrent layer, self-attention combines information across robots at the current step. The "+m.memory+" then updates a separate state for each robot.";
-    if (m.objective === "ppo") return order+" The actor and critic maintain separate histories. The predictor uses critic features.";
     return order+" Only the actor is recurrent. The critic receives a projection of the detached actor state. The dashed arrow shows the action used during the actor update.";
   }
   if (m.objective !== "ppo") {
